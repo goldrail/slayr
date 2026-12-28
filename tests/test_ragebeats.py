@@ -1,42 +1,57 @@
+import os
 import numpy as np
 import pytest
-from ragebeats import instruments as ins, learn
-from ragebeats.compose import FORMS, compose
+from ragebeats import instruments as ins, learn, sounds
 from ragebeats.dsp import SR, midi_hz
+from ragebeats.mixdown import pick_presets, render
 from ragebeats.recipes import SLAYR
-from ragebeats.render import render
-from ragebeats.sampler import record
-from ragebeats.voices import VOICES
+from ragebeats.songs import LANES, MINOR
+
+needs_synth = pytest.mark.skipif("SURGE_VST3" not in os.environ, reason="Surge XT is not set up")
 
 
-def params(seed=0):
-    return learn.random_params(SLAYR, np.random.default_rng(seed))
+def params(seed=0, lane="rage"):
+    return dict(learn.random_params(SLAYR, np.random.default_rng(seed)), lane=lane)
 
 
-def world_at(song, step):
-    return next(song.worlds[w] for _, w, first, bars in song.sections if step < (first + bars) * 16)
+def beat(lane, seed):
+    return LANES[lane](params(seed, lane), np.random.default_rng(seed))
 
 
-@pytest.mark.parametrize("seed", range(40))
-def test_every_layer_follows_the_key_of_its_section(seed):
-    p = params(seed)
-    s = compose(p, SLAYR, np.random.default_rng(seed))
-    ok = lambda step, m: (m - world_at(s, step).root) % 12 in SLAYR["scale"]
-    assert all(ok(st, m) for bus, _, st, _, c in s.notes if bus != "perc" for m in c)
-    assert all(ok(st, m) for st, _, m in s.glide)
-    assert all(ok(st, m) and 24 <= m <= 50 for st, _, m, _ in s.bass)
-    assert all(0 <= x[0] < s.bars * 16 + 1 for x in s.bass + s.hits)
+@pytest.mark.parametrize("lane", LANES)
+@pytest.mark.parametrize("seed", range(12))
+def test_song_rules(lane, seed):
+    b = beat(lane, seed)
+    keys = [x.get("key", 0) for x in b.playlist]
+    assert sum(a != c for a, c in zip(keys, keys[1:])) <= 1                     # one key change at most
+    assert 80 <= len(b.playlist) * 64 * 60 / b.bpm / 4 <= 125
+    flags = {"open_up", "close", "hit", "hush", "stutter", "tape", "scream", "triplet", "key", "bass", "drums"}
+    for block in b.playlist:
+        assert block.get("bass", "main") in b.bass and block.get("drums", "main") in b.drums
+        assert all(v in b.parts[k]["clips"] for k, v in block.items() if k not in flags)
+    for name, line in b.bass.items():                                           # only the switch-up jumps an octave
+        assert all(24 <= m <= (53 if name == "switch" else 41) and 0 <= s and s + ln <= 64.01 for s, ln, m, _ in line)
+    for bar in (1, 3):                                                          # the pause before the next bar
+        assert max(s + ln for s, ln, _, _ in b.bass["main"] if s // 16 == bar) <= bar * 16 + 12.01
+    layers = [len(set(x) - flags) for x in b.playlist]
+    assert max(layers) >= 5 and len({tuple(sorted(x)) for x in b.playlist}) >= 9
 
 
-@pytest.mark.parametrize("form", FORMS)
-def test_songs_change_key_switch_up_and_stack_layers(form):
-    p = dict(params(1), form=form)
-    s = compose(p, SLAYR, np.random.default_rng(1))
-    roots = [s.worlds[w].root % 12 for w in "ABC"]
-    assert len(set(roots)) >= 2 and roots[2] != roots[0]
-    final = [x for x in s.sections if x[0] == "drop"][-1]
-    a, b = (final[2] + final[3] - 1) * 16, (final[2] + final[3]) * 16
-    assert len({n[0] for n in s.notes if a <= n[2] < b}) >= 12
+@pytest.mark.parametrize("seed", range(12))
+def test_wrong_notes_only_where_they_are_meant(seed):
+    out = lambda b: {(m - b.root) % 12 for p in b.parts.values() for c in p["clips"].values() for _, _, m in c} - set(MINOR)
+    assert out(beat("melodic", seed)) == set()
+    assert out(beat("rage", seed)) <= {1}                                       # the flat second
+    assert out(beat("abstract", seed)) <= {1, 6}
+
+
+def test_beats_never_share_a_preset():
+    rng, used = np.random.default_rng(0), []
+    for lane in list(LANES) * 3:
+        new = list(pick_presets(beat(lane, 1), used, rng).values())
+        assert not set(new) & set(used) and len(set(new)) == len(new)
+        used += new
+    assert all(len(sounds.candidates(r)) >= 40 for r in sounds.ROLES)
 
 
 def strength(x, hz):
@@ -47,37 +62,26 @@ def strength(x, hz):
     return near(hz) / max(near(hz * 2 ** (1 / 12)), near(hz * 2 ** (-1 / 12)))
 
 
-@pytest.mark.parametrize("name", sorted(set(VOICES) - {"siren", "orchestra_hit", "taiko"}))
-def test_instruments_are_in_tune(name):
-    x = VOICES[name](57, 1.0, np.random.default_rng(0), params())
-    assert strength(x[int(.2 * SR):] if name == "hoover" else x, 220) > 1.6
+def test_808_is_in_tune():
+    b = ins.bass808([(0, 1.2, 33, None)], 1.5, params())
+    assert strength(b[int(.15 * SR):int(1.0 * SR)], midi_hz(33)) > 2
 
 
-def test_sped_up_sample_lands_in_key():
-    p = dict(params(), ensemble="town", bpm=150)
-    x = record([[57, 57, 57, 57]] * 4, [], 150, 5, "town", np.random.default_rng(0), p)
-    assert abs(len(x) / SR - 64 * 60 / 150 / 4) < 0.01
+@needs_synth
+def test_synth_is_in_tune():
+    from ragebeats import surge
+    x = surge.play("Leads/Acidofil", [(0, 1.0, 57, 110)], 1.2)
     assert strength(x, 220) > 1.6
 
 
-def test_808_and_lead_are_in_tune():
-    p = params()
-    b = ins.bass808([(0, 1.2, 33, None)], 1.5, p)
-    assert strength(b[int(.15 * SR):int(1.0 * SR)], midi_hz(33)) > 2
-    l = ins.lead([(0, 1.2, 69)], 1.5, np.random.default_rng(0), p)
-    assert strength(l[int(.2 * SR):int(1.1 * SR)], 440) > 2
-
-
-def test_render_is_clean_and_repeatable(monkeypatch):
-    short = [("intro", "A", 1), ("build", "A", 2), ("drop", "A", 2), ("dnb", "B", 1), ("dubstep", "B", 1), ("metal", "C", 1),
-             ("edm", "C", 1), ("breakdown", "C", 1), ("outro", "C", 2)]
-    monkeypatch.setitem(FORMS, "short", short)            # every kind of section, kept brief
-    p = dict(params(3), form="short")
-    a, song, _ = render(p, SLAYR, 7)
-    b, _, _ = render(p, SLAYR, 7)
-    assert np.array_equal(a, b)
-    assert np.isfinite(a).all() and np.abs(a).max() <= 1
-    assert abs(a.mean()) < 0.01
+@needs_synth
+@pytest.mark.parametrize("lane", LANES)
+def test_render_is_clean(lane):
+    p, b = params(3, lane), beat(lane, 3)
+    b.playlist = [b.playlist[1], b.playlist[5], b.playlist[-1]]
+    p["presets"] = pick_presets(b, [], np.random.default_rng(3))
+    x, _ = render(b, p, 7)
+    assert np.isfinite(x).all() and .5 < np.abs(x).max() <= 1 and abs(x.mean()) < .01
 
 
 def test_learning_moves_toward_high_scores():

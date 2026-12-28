@@ -426,7 +426,8 @@
     "flip": 1,
     "silence": 2
    },
-   "score": null
+   "score": null,
+   "notes": "too corny, happy and cringe; too many key changes; all three sound too similar, same instruments"
   },
   "Onyx": {
    "artist": "slayr",
@@ -481,7 +482,8 @@
     "flip": 3,
     "silence": 2
    },
-   "score": null
+   "score": null,
+   "notes": "too corny, happy and cringe; too many key changes; all three sound too similar, same instruments"
   },
   "Static": {
    "artist": "slayr",
@@ -535,6 +537,128 @@
     "sample_up": 7,
     "flip": 2,
     "silence": 2
+   },
+   "score": null,
+   "notes": "too corny, happy and cringe; too many key changes; all three sound too similar, same instruments"
+  },
+  "Vandal": {
+   "artist": "slayr",
+   "seed": 1438459159,
+   "params": {
+    "bpm": 145,
+    "tune": 37.889166015152135,
+    "bass_drive": 31.585153174899126,
+    "bass_top": 3704.0661976576657,
+    "bass_tail": 0.6068455408292759,
+    "bass_level": 1.0909999633986571,
+    "synth_level": 1.0355343652950513,
+    "drum_level": 1.0365419202833819,
+    "drum_drive": 12.32484674078038,
+    "drum_pitch": 0.30544140205701176,
+    "hat_pitch": -0.6352292478659467,
+    "snare_zap": 471.9669334420614,
+    "snare_ring": 750.9959534064623,
+    "ring": 0.2927033801797088,
+    "crush": 0.46393458702413404,
+    "pump": 0.22339299050480388,
+    "space": 0.12945283660459303,
+    "loudness": -6.54792783792141,
+    "lane": "rage",
+    "root": -1,
+    "line": 1,
+    "pair": 2,
+    "grid": 1,
+    "gate_shape": 2,
+    "key_jump": 2,
+    "presets": {
+     "pulse": "Rozzer/Plucks/JP80x0 Pluck",
+     "lead": "Leads/Resofest 2",
+     "pluck": "Plucks/Man Machine",
+     "wall": "Polysynths/Ol' Sampler",
+     "texture": "Vincent Zauhar/Pads/Thicc Pad",
+     "noise": "Vincent Zauhar/FX/I Am Your Father"
+    }
+   },
+   "score": null
+  },
+  "Venom": {
+   "artist": "slayr",
+   "seed": 727052362,
+   "params": {
+    "bpm": 145,
+    "tune": -12.989801697749973,
+    "bass_drive": 24.79720280988542,
+    "bass_top": 2416.5181232044097,
+    "bass_tail": 0.6831375781189948,
+    "bass_level": 1.1280763524349546,
+    "synth_level": 1.2778367728002458,
+    "drum_level": 1.1259521520290525,
+    "drum_drive": 6.606341094084876,
+    "drum_pitch": -0.4852802885208516,
+    "hat_pitch": 3.5352094080502283,
+    "snare_zap": 852.2532509024645,
+    "snare_ring": 494.8431047280158,
+    "ring": 0.1715559182098248,
+    "crush": 0.014062759594522634,
+    "pump": 0.3006836273656387,
+    "space": 0.15709325261521745,
+    "loudness": -6.311742930527365,
+    "lane": "melodic",
+    "root": 1,
+    "line": 1,
+    "pair": 1,
+    "grid": 0,
+    "gate_shape": 2,
+    "key_jump": 0,
+    "presets": {
+     "saws": "Jacky Ligon/Leads/With One Voice",
+     "saws2": "Luna/Leads/The Insects",
+     "lead": "Kuniklo/Leads/I Said",
+     "high": "Jacky Ligon/Ambiance/Harold Budd (1936-2020)",
+     "arp": "Giana Brotherz/Chords/Inside The Place",
+     "pad": "Jacky Ligon/Pads/Granularwaves",
+     "fx": "Cybersoda/FX/Stormy Weather"
+    }
+   },
+   "score": null
+  },
+  "Phantom": {
+   "artist": "slayr",
+   "seed": 517607920,
+   "params": {
+    "bpm": 143,
+    "tune": -19.31028811348752,
+    "bass_drive": 20.82167036399761,
+    "bass_top": 4346.482466050736,
+    "bass_tail": 0.49719052644127726,
+    "bass_level": 0.9181015116866351,
+    "synth_level": 1.000396340447689,
+    "drum_level": 0.9039691754382921,
+    "drum_drive": 13.435838456007263,
+    "drum_pitch": -3.253211119351254,
+    "hat_pitch": -0.8649193856759738,
+    "snare_zap": 813.1816858937844,
+    "snare_ring": 555.4802588517006,
+    "ring": 0.09305392866043108,
+    "crush": 0.2065719536661002,
+    "pump": 0.4592139383953811,
+    "space": 0.11721297436892335,
+    "loudness": -5.4420134955658686,
+    "lane": "abstract",
+    "root": 1,
+    "line": 0,
+    "pair": 0,
+    "grid": 1,
+    "gate_shape": 2,
+    "key_jump": 1,
+    "presets": {
+     "squelch": "Leads/Wombat",
+     "body": "Altenberg/Basses/Ancient FM",
+     "drone": "Vincent Zauhar/Basses/Waw",
+     "ghost": "Plucks/Lo-Fi Pluck",
+     "grit": "Xenofish/Pads/Biosphere",
+     "wall": "Dan Maurer/Leads/Positive Feedback"
+    }
    },
    "score": null
   }

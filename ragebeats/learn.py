@@ -38,11 +38,7 @@ def save(path, data):
     path.write_text(json.dumps(data, indent=1))
 
 
-def history(data, artist):
-    out = []
-    for b in data["beats"].values():
-        if b["artist"] == artist and b.get("score") is not None:
-            p = dict(b["params"])
-            p["progression"] = tuple(p["progression"])
-            out.append((p, b["score"]))
-    return out
+def history(data, artist, lane):
+    """Scores only teach the lane they were given in: a great melodic beat says little about a rage one."""
+    return [(b["params"], b["score"]) for b in data["beats"].values()
+            if b["artist"] == artist and b.get("score") is not None and b["params"].get("lane") == lane]

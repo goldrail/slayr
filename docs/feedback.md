@@ -6,7 +6,8 @@ What each round got wrong, and what changed because of it.
 |---|---|---|---|
 | 1 | Lynx, Fang, Voltage, Cobalt | A tiny bit better than the AI site. Same synth every time, weak 808, needs sampling and real drops | Many instruments, harder 808, sample flipping, buildups with a silent cut before the drop |
 | 2 | Lynx 2, Wraith, Havoc, Prism | Getting better, Havoc is the best. No clear melody, not enough variety, constant bass, fake-sounding synths | Hook writer, three worlds per beat, four layouts, 808 that develops, studio recordings |
-| 3 | Havoc 2, Onyx, Static | Waiting for scores | |
+| 3 | Havoc 2, Onyx, Static | Too happy, corny and cringe. All three sound alike. Too many key changes. Slayr has far more range: some melodic, some rage or abstract | Rebuilt: three separate styles, minor keys, out-of-key notes, one key change at most, a real synth with new sounds every beat, no orchestra |
+| 4 | Vandal, Venom, Phantom | Waiting for scores | |
 
 ## Where the Slayr rules come from
 
@@ -14,3 +15,6 @@ What each round got wrong, and what changed because of it.
 - [The Fader interview](https://www.thefader.com/2026/03/12/slayr-half-blood-bloodluxe-digicore-rage-jim-legxacy): game soundtrack influence, and adding a rock part, a drum and bass part or a pitch shift to keep listeners hooked
 - [Mixtape review](https://theneedledrop.com/album-reviews/slayr-half-blood-bloodluxe-mixtape-review/): hard-panned synths, metal riffs, harmonised guitar, beat switches
 - [Listener review](https://www.albumoftheyear.org/user/idkwhatocallme/album/1572710-half-blood-bloodluxe/): EDM drops, 808 switches, vocal chops
+- [Stinger's sound design breakdown](https://www.youtube.com/watch?v=MhPmRH_7wkI): borrowed notes, squelch chain, silences, half-step guitar
+- [Step-by-step beat](https://www.youtube.com/watch?v=EsJfd1R6r3s): 140 to 145 BPM, bouncy saw chords, simple leads, panned toms
+- [Dark "Turn It Up" beat](https://www.youtube.com/watch?v=O-b0I37BpN0): pulsing root, neighbour notes thrown across octaves, 808 switch

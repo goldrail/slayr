@@ -1,23 +1,31 @@
 """python -m ragebeats make slayr -n 4   |   rate "Name" 7 "notes"   |   list"""
 import argparse
-from concurrent.futures import ProcessPoolExecutor
+import os
+import subprocess
+import sys
 from pathlib import Path
 import numpy as np
-import soundfile as sf
 from . import learn
-from .dsp import SR
 from .recipes import RECIPES
-from .render import render
+from .songs import LANES
 
-NAMES = ("Halo Vandal Sable Ratchet Nimbus Fang Mirage Turbo Cobalt Wraith Venom Prism Havoc Zephyr Onyx "
+NAMES = ("Halo Vandal Mercy Cinder Reaper Vertigo Sable Ratchet Nimbus Fang Mirage Turbo Cobalt Wraith Venom Prism Havoc Zephyr Onyx "
          "Static Ember Glacier Phantom Magnet Saber Voltage Orchid Riot Lynx Dagger Eclipse Quartz Inferno").split()
 
 
-def make_one(job):
-    name, artist, p, seed, folder = job
-    audio, _, _ = render(p, RECIPES[artist], seed)
-    sf.write(folder / f"{name}.wav", audio, SR, subtype="PCM_16")
-    return job
+def compose(p, seed):
+    return LANES[p["lane"]](p, np.random.default_rng(seed))
+
+
+def render_file(job, out):
+    """Runs in its own process, because each one needs its own copy of the synth."""
+    import soundfile as sf
+    from .dsp import SR
+    from .mixdown import render
+    audio, _ = render(compose(job["params"], job["seed"]), job["params"], job["seed"])
+    sf.write(out, audio, SR, subtype="PCM_16")
+    sys.stdout.flush()
+    os._exit(0)                                     # the synth plugin can hang on a normal exit
 
 
 def main():
@@ -33,6 +41,8 @@ def main():
     r.add_argument("score", type=float)
     r.add_argument("notes", nargs="?", default="")
     sub.add_parser("list")
+    one = sub.add_parser("render")
+    one.add_argument("name")
     a = ap.parse_args()
     a.dir.mkdir(parents=True, exist_ok=True)
     book = a.dir / "beats.json"
@@ -47,24 +57,30 @@ def main():
     elif a.cmd == "list":
         for k, b in data["beats"].items():
             print(f'{k:12} {b["artist"]:8} {b["params"]["bpm"]} BPM  score: {b.get("score")}  {b.get("notes", "")}')
+    elif a.cmd == "render":
+        render_file(data["beats"][a.name], a.dir / f"{a.name}.wav")
     else:
+        from .mixdown import pick_presets
         rng = np.random.default_rng(a.seed)
-        recipe, past = RECIPES[a.artist], learn.history(data, a.artist)
-        jobs = []
-        decks = {k: list(rng.permutation(len(v))) for k, v in recipe["choices"].items() if "voice" in k or k in ("form", "ensemble", "shift")}
-        for _ in range(a.n):
-            taken = set(data["beats"]) | {j[0] for j in jobs}
-            free = [x for x in NAMES if x not in taken]
-            name = free[int(rng.integers(len(free)))] if free else f"Beat {len(taken) + 1}"
-            jobs.append((name, a.artist, learn.next_params(recipe, past, rng), int(rng.integers(2 ** 31)), a.dir))
-            if not past:                            # nothing learned yet: make the batch as varied as possible
-                for k, deck in decks.items():
-                    jobs[-1][2][k] = recipe["choices"][k][deck[len(jobs) % len(deck)]]
-        with ProcessPoolExecutor(max_workers=3) as pool:
-            for name, artist, p, seed, _ in pool.map(make_one, jobs):
-                data["beats"][name] = {"artist": artist, "seed": seed, "params": p, "score": None}
-                learn.save(book, data)
-                print(f"{name}: {p['bpm']} BPM -> {a.dir / (name + '.wav')}")
+        recipe = RECIPES[a.artist]
+        lanes = list(rng.permutation(recipe["choices"]["lane"]))
+        made = []
+        for k in range(a.n):
+            lane = str(lanes[k % len(lanes)])                                    # one of each style before repeats
+            p = learn.next_params(recipe, learn.history(data, a.artist, lane), rng)
+            p["lane"], seed = lane, int(rng.integers(2 ** 31))
+            used = [x for b in data["beats"].values() for x in b["params"].get("presets", {}).values()]
+            p["presets"] = pick_presets(compose(p, seed), used, rng)
+            free = [x for x in NAMES if x not in data["beats"]]
+            name = free[int(rng.integers(len(free)))] if free else f"Beat {len(data['beats']) + 1}"
+            data["beats"][name] = {"artist": a.artist, "seed": seed, "params": p, "score": None}
+            made.append(name)
+        learn.save(book, data)
+        for k in range(0, len(made), 3):
+            jobs = [subprocess.Popen([sys.executable, "-m", "ragebeats", "--dir", str(a.dir), "render", n]) for n in made[k: k + 3]]
+            for name, job in zip(made[k: k + 3], jobs):
+                p = data["beats"][name]["params"]
+                print(f"{name}: {p['lane']}, {p['bpm']} BPM" if job.wait() == 0 else f"{name}: FAILED")
 
 
 if __name__ == "__main__":

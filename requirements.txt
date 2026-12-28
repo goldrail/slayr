@@ -4,3 +4,5 @@ numba
 soundfile
 pyloudnorm
 pytest
+pedalboard
+mido
