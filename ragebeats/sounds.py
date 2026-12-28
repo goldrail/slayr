@@ -7,16 +7,14 @@ import numpy as np
 BANK = json.loads((Path(__file__).parent / "presets.json").read_text())
 CORNY = re.compile(r"chip|8.?bit|nes\b|game|toy|happy|flute|whistle|harp|marimba|xylo|glock|kalimba|music ?box|accord|banjo|sitar|"
                    r"clav|harpsi|piano|organ|choir|brass|trumpet|sax|violin|orchest|panpipe|andes|celest|vibra|steel|jazz|funk|"
-                   r"popcorn|bells?\b|soundscape|theme|bagpipe|string|winds/|brass/|mallets/|bells/|guitars/|drip|duck|cat|laugh|template|init|tutorial|mpe|split|arp|seq", re.I)
-# role: allowed range for each measurement (bright is log2 of the spectral centre in Hz)
+                   r"popcorn|gliss|talk|circus|cute|solo|glass|sparkle|magic|drama|vowel|voice|bells?\b|soundscape|theme|bagpipe|string|winds/|brass/|mallets/|bells/|guitars/|drip|duck|cat|laugh|template|init|tutorial|mpe|split|arp|seq", re.I)
+# role: allowed range for each measurement (bright is log2 of the spectral centre in Hz). `moving` is kept low on
+# purpose: wobbles built into a preset run at their own tempo and make the whole beat feel out of time.
 ROLES = {
-    "lead": dict(tuned=(.8, 1), attack=(0, .04), sustain=(.35, 1), bright=(9.8, 12.2), steady=(.93, 1), tail=(0, .25)),
-    "pluck": dict(tuned=(.75, 1), attack=(0, .03), sustain=(0, .4), bright=(9.5, 12.2), steady=(.9, 1), tail=(0, .3)),
-    "saw": dict(tuned=(.85, 1), attack=(0, .05), sustain=(.45, 1), bright=(10.3, 12.4), wide=(.12, 9), steady=(.9, 1), tail=(0, .3)),
-    "pulse": dict(tuned=(.8, 1), attack=(0, .05), sustain=(.4, 1), bright=(8.4, 11), steady=(.9, 1), tail=(0, .25)),
-    "texture": dict(tuned=(.35, .97), attack=(0, .2), sustain=(.3, 1), bright=(9.8, 12.8), moving=(.12, 9)),
-    "pad": dict(tuned=(.8, 1), attack=(.05, .7), sustain=(.5, 1), bright=(8.8, 11.4), wide=(.15, 9)),
-    "noise": dict(tuned=(0, .45), bright=(10.2, 13.5), moving=(.1, 9)),
+    "chord": dict(tuned=(.85, 1), attack=(0, .03), sustain=(.5, 1), bright=(10.2, 12.4), steady=(.75, 1), moving=(0, .16), tail=(0, .3), noisy=(-12, -3), low=(0, .3), wide=(.12, 9)),
+    "lead": dict(tuned=(.88, 1), attack=(0, .02), sustain=(.45, 1), bright=(10, 12.2), steady=(.85, 1), moving=(0, .14), tail=(0, .2), noisy=(-12, -3.5), low=(0, .25)),
+    "pluck": dict(tuned=(.85, 1), attack=(0, .015), sustain=(0, .4), bright=(9.8, 12), steady=(.92, 1), tail=(0, .25), noisy=(-12, -3.5), low=(0, .25)),
+    "pad": dict(tuned=(.88, 1), attack=(0, .12), sustain=(.5, 1), bright=(9, 11.2), steady=(.93, 1), moving=(0, .15), tail=(0, .3), noisy=(-12, -3.5), low=(0, .25)),
 }
 AXES = ("bright", "noisy", "attack", "sustain", "moving", "wide", "low")
 _all = np.array([[v[a] for a in AXES] for v in BANK.values()])
@@ -29,14 +27,15 @@ def fingerprint(name):
 
 def candidates(role):
     rules = ROLES[role]
-    return [n for n, v in BANK.items() if not CORNY.search(n) and not (role in ("lead", "saw") and "Basses/" in n) and all(lo <= v.get(k, -1) <= hi for k, (lo, hi) in rules.items())]
+    return [n for n, v in BANK.items() if not CORNY.search(n) and not (re.search(r"Basses/|FX/|Ambian|Chords/", n)) and all(lo <= v.get(k, -1) <= hi for k, (lo, hi) in rules.items())]
 
 
-def choose(role, used, rng):
-    """Shortlist at random, then take the one least like everything already used."""
-    pool = [n for n in candidates(role) if n not in used]
-    short = [pool[i] for i in rng.choice(len(pool), size=min(24, len(pool)), replace=False)]
-    if not used:
+def choose(role, used, rng, memory=18):
+    """Shortlist at random, then take the one least like what the last few beats used."""
+    recent = used[-memory:]
+    pool = [n for n in candidates(role) if n not in recent]
+    short = [pool[i] for i in rng.choice(len(pool), size=min(10, len(pool)), replace=False)]
+    old = np.array([fingerprint(u) for u in recent if u in BANK])
+    if not len(old):
         return short[0]
-    old = np.array([fingerprint(u) for u in used if u in BANK])
-    return max(short, key=lambda n: np.min(np.linalg.norm(old - fingerprint(n), axis=1)) + 0.3 * rng.random())
+    return max(short, key=lambda n: np.min(np.linalg.norm(old - fingerprint(n), axis=1)) + 0.5 * rng.random())

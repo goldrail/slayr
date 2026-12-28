@@ -8,7 +8,8 @@ What each round got wrong, and what changed because of it.
 | 2 | Lynx 2, Wraith, Havoc, Prism | Getting better, Havoc is the best. No clear melody, not enough variety, constant bass, fake-sounding synths | Hook writer, three worlds per beat, four layouts, 808 that develops, studio recordings |
 | 3 | Havoc 2, Onyx, Static | Too happy, corny and cringe. All three sound alike. Too many key changes. Slayr has far more range: some melodic, some rage or abstract | Rebuilt: three separate styles, minor keys, out-of-key notes, one key change at most, a real synth with new sounds every beat, no orchestra |
 | 4 | Vandal, Venom, Phantom | 6, 4 and 2 out of 10. Still similar, and made from a formula. Phantom is too abstract for Slayr | Removed the fixed layouts and the abstract style. Melody first, a planned journey per beat, four finishes, lookalikes thrown away |
-| 5 | Orchid, Zephyr, Inferno | Waiting for scores | |
+| 5 | Orchid, Zephyr, Inferno | 3, 2, and "bad". Too complicated, out of time, awkward tempo, loud bass the whole way through, no buildup or climax | Rewrote the method from real production videos: one simple loop on the grid, 156 to 168 BPM, an 808 that drops out, one buildup and one climax |
+| 6 | Saber | Waiting for a score | |
 
 ## Where the Slayr rules come from
 
@@ -23,3 +24,8 @@ What each round got wrong, and what changed because of it.
 - [Complex profile](https://www.complex.com/music/a/antonio-johri/slayr-teenage-philly-rapper): more melodic than most rage, with rock interludes and EDM breakdowns
 - [Neon Music review](https://neonmusic.co.uk/slayr-half-blood-bloodluxe-review): "Brain Fog" moves through three styles in about two minutes
 - ["Sloppy Joe" style tutorial](https://www.youtube.com/watch?v=X94qwNmP5_c): piano first, notes off the grid, 808 follows the melody
+- [Slayr making three beats on stream](https://www.youtube.com/watch?v=E9TXgLsTLes): chords placed by eye, hats with bounce, kick and 808 that stop to breathe
+- ["Sloppy Joe" breakdown by waera](https://www.youtube.com/watch?v=0GQbN-KMYRI): tall chord stabs in Surge XT, a lead you can sing, 808 with rests, open hat repeats as tension, a silent cut before the next part
+- [Slayr's 12 minute beat](https://www.youtube.com/watch?v=8bwJvEAxiOg): piano chords, the same chords stacked on more synths, one lead, one arp, one 808, arranged by muting parts
+- [Dabo stream](https://www.youtube.com/watch?v=NU4uudLN4QY): hats follow the 808, swap the 808 before it gets annoying, take the bass down
+- [BloodLuxe breakdown](https://www.youtube.com/watch?v=BmWNZWdRdiE): simple drums

@@ -39,13 +39,6 @@ def save(path, data):
 
 
 def history(data, artist):
-    return [(b["params"], b["score"]) for b in data["beats"].values() if b["artist"] == artist and b.get("score") is not None]
-
-
-def taste(recipe, history):
-    """How much the planner should like each scene: the recipe's opinion, pulled toward beats that scored well."""
-    out = dict(recipe["taste"])
-    for p, score in history:
-        for kind in {k for k, _ in p.get("plan", [])}:
-            out[kind] = out.get(kind, 1.0) * 2 ** ((score - 5) / 5)
-    return out
+    """Only beats from the current way of writing count: old settings mean something else now."""
+    return [(b["params"], b["score"]) for b in data["beats"].values()
+            if b["artist"] == artist and b.get("score") is not None and "motion" in b["params"]]
