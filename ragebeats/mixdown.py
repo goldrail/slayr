@@ -3,7 +3,8 @@ import numpy as np
 from . import fx, instruments as ins, surge
 from .dsp import (SR, add, bitcrush, butter_filter, clip_master, delay, distort, highpass, level, lowpass,
                   reverb, ringmod, shelf)
-from .recorded import guitar, guitar_lead
+from .recipes import FINISHES
+from .recorded import guitar, guitar_lead, instrument
 from .sounds import choose
 from .studio import drum
 
@@ -45,7 +46,7 @@ def scream(sec, rng):
 
 def drum_kit(p, rng):
     """Each beat gets its own kit: own pitches, own snare layers, own dirt."""
-    down = p["drum_pitch"]
+    down, live = p["drum_pitch"], FINISHES[p["finish"]]["live"]
     real = {k: drum(k) for k in ("snare", "flam", "hat", "open", "crash", "tom", "kick", "clap")}
     pick = lambda k: real[k][int(rng.integers(len(real[k])))] if real[k] else None
 
@@ -59,11 +60,11 @@ def drum_kit(p, rng):
     t = np.arange(int(.22 * SR)) / SR
     zap = np.sin(2 * np.pi * np.cumsum(180 + p["snare_zap"] * np.exp(-t * 45)) / SR) * np.exp(-t * 22)
     ring = np.sin(2 * np.pi * p["snare_ring"] * t) * np.exp(-t * 16)
-    snare = distort(stack((pitch_hit(pick("flam") if rng.random() < .4 else pick("snare"), down), .8), (ins.snare(rng, p, 185), .7), (zap, .6), (ring, .25)), 14, "hard")
-    clap = distort(stack((ins.clap(rng, p), 1), (pitch_hit(pick("clap"), down), .5)), 12, "hard")
-    hat = [highpass(distort(stack((ins.hat(rng, p), .8), (pitch_hit(h, p["hat_pitch"]), .5)), 8), 6000) for h in real["hat"][:4]]
+    snare = distort(stack((pitch_hit(pick("flam") if rng.random() < .4 else pick("snare"), down), .2 + live), (ins.snare(rng, p, 185), 1 - .8 * live), (zap, .8 - .7 * live), (ring, .25)), 14, "hard")
+    clap = distort(stack((ins.clap(rng, p), 1.1 - .7 * live), (pitch_hit(pick("clap"), down), .2 + .8 * live)), 12, "hard")
+    hat = [highpass(distort(stack((ins.hat(rng, p), 1.05 - live), (pitch_hit(h, p["hat_pitch"]), .1 + live)), 8), 6000) for h in real["hat"][:4]]
     kit = {
-        "kick": [distort(stack((ins.kick(p), 1)), 10, "hard")], "snare": [snare], "clap": [clap], "hat": hat,
+        "kick": [distort(stack((ins.kick(p), 1.1 - .6 * live), (pick("kick"), live)), 10, "hard")], "snare": [snare], "clap": [clap], "hat": hat,
         "open": [stack((ins.hat(rng, p, True), 1), (pitch_hit(pick("open"), p["hat_pitch"]), .3))[: int(.3 * SR)]],
         "perc": [bitcrush(stack((zap, 1), (ring, .8)), 5, 9)],
         "rkick": [distort(stack((pick("kick"), 1), (ins.kick(p), .8)), 8)], "rsnare": [distort(stack((x, 1)), 9) for x in real["snare"][:4]],
@@ -80,28 +81,34 @@ LOUD = {"kick": 1, "clap": .7, "snare": .66, "hat": .36, "open": .36, "perc": .3
         "rkick": .9, "rsnare": .85, "rtom": .7, "ropen": .3, "crash": .34}
 
 
-def play_part(name, part, preset, notes, key, step, beat, rng, p):
-    """One 4-bar pattern with its effects, plus a tail."""
-    total = 64 * step + 1.2
-    notes = [(s * step, ln * step * .96, m + key) for s, ln, m in notes]
-    if part["role"].startswith("GUITAR"):
-        voice = guitar if part["role"] == "GUITAR" else guitar_lead
+def palm_muted(m, d, rng, p):
+    y = guitar(m, d, rng, p)
+    return lowpass(y, 1500) * np.exp(-np.arange(len(y)) / SR * 16)[:, None] if d < .15 else y
+
+
+VOICES = {"GUITAR": palm_muted, "GUITAR_LEAD": guitar_lead, "PIANO": instrument("piano"), "CHOP": ins.vocal_chop}
+
+
+def play_part(part, preset, notes, key, step, bars, rng, p):
+    """One scene of one part with its effects, plus a tail."""
+    total = bars * 16 * step + 1.2
+    if part["role"] in VOICES:
         x = np.zeros((int(total * SR), 2))
-        for t, d, m in notes:
-            y = voice(m, d, rng, p)
-            if part["role"] == "GUITAR" and d < 1.5 * step:             # palm mute
-                y = lowpass(y, 1500) * np.exp(-np.arange(len(y)) / SR * 16)[:, None]
-            add(x, y, int(t * SR))
+        for s, ln, m in notes:
+            y = stereo(VOICES[part["role"]](m + key, max(.05, ln * step * .96), rng, p))
+            add(x, y, int(s * step * SR), .8 + .2 * (round(s) % 4 == 0))
     else:
-        x = surge.play(preset, [(t, d, m, 118 if round(t / step) % 4 == 0 else 98) for t, d, m in notes], total)
+        x = surge.play(preset, [(s * step, max(.04, ln * step * .96), m + key, 118 if round(s) % 4 == 0 else 98) for s, ln, m in notes], total)
     x = norm(x)
     if part["drive"]:
-        x = distort(x, part["drive"], "tanh")
+        x = distort(x, max(1.5, part["drive"] * FINISHES[p["finish"]]["synth"]), "tanh")
     for f in part["fx"]:
         if f == "squelch":
             x = fx.squelch(x, step, rng)
         elif f == "squash":
             x = fx.squash(x, .65)
+        elif f == "growl":
+            x = distort(fx.resonant_wobble(x, 1 / (step * p["wobble"]), 160, 3200, .8, rng), 12, "tanh")
         elif f == "phaser":
             x = fx.phaser(x, step * 32)
         elif f == "gate":
@@ -128,33 +135,24 @@ def pick_presets(beat, used, rng):
 
 def render(beat, p, seed):
     rng = np.random.default_rng(seed)
+    look = FINISHES[p["finish"]]
+    p = {**p, **{k: .75 * v + .25 * p[k] for k, v in look["set"].items()}}     # the finish leads, learned settings colour it
     step = 60 / beat.bpm / 4
     at = lambda s: int(s * step * SR)
-    n = at(64 * len(beat.playlist)) + SR
-    presets = p["presets"]
-
+    n = at(beat.steps) + int(1.5 * SR)
     music, low, drums, extras = (np.zeros((n, 2)) for _ in range(4))
-    kit, cache = drum_kit(p, rng), {}
+    kit = drum_kit(p, rng)
     line, kick_times = [], []
-    for i, block in enumerate(beat.playlist):
-        t0, key = i * 64, block.get("key", 0)
-        here = np.zeros((at(64) + int(1.2 * SR), 2))
-        for name, part in beat.parts.items():
-            if name in block:
-                tag = (name, block[name], key)
-                if tag not in cache:
-                    cache[tag] = play_part(name, part, presets.get(name), part["clips"][block[name]], key, step, beat, rng, p)
-                add(here, cache[tag], 0)
-        if block.get("triplet"):
-            here = fx.triplets(here, step, 4)
-        if block.get("open_up"):
-            here = lowpass(here, np.geomspace(350, 9000, len(here)), .3)
-        if block.get("close"):
-            here = lowpass(here, np.geomspace(9000, 250, len(here)), .3) * np.linspace(1, 0, len(here))[:, None]
+    for sc in beat.scenes:
+        t0, key, length = sc["start"] * 16, sc["key"], sc["bars"] * 16
+        here = np.zeros((at(length) + int(1.2 * SR), 2))
+        for name, notes in sc["notes"].items():
+            add(here, play_part(beat.parts[name], p["presets"].get(name), notes, key, step, sc["bars"], rng, p), 0)
+        if sc["kind"] == "rise":
+            here = lowpass(here, np.geomspace(500, 12000, len(here)), .3)
         add(music, here, at(t0))
-        for s, ln, m, sl in beat.bass.get(block.get("bass"), []):
-            line.append(((t0 + s) * step, ln * step, m + key, sl + key if sl is not None else None))
-        for s, name, v in beat.drums.get(block.get("drums"), []):
+        line += [((t0 + s) * step, ln * step, m + key, sl + key if sl is not None else None) for s, ln, m, sl in sc["bass"]]
+        for s, name, v in sc["drums"]:
             hits = kit[name]
             x = hits[int(rng.integers(len(hits)))]
             if name == "hat":
@@ -162,12 +160,13 @@ def render(beat, p, seed):
             add(drums, norm(x), at(t0 + s), v * LOUD[name])
             if "kick" in name:
                 kick_times.append((t0 + s) * step)
-        if block.get("hit"):
+        if sc["enter"]:
             add(extras, ins.impact(rng, p), at(t0), .3)
             add(extras, norm(ins.crash(rng, p)), at(t0), .1)
-        if block.get("scream"):
-            y = scream(16 * step, rng)
-            add(extras, y, at(t0 + 64) - len(y), .12)
+        if sc["exit"] == "scream":
+            y = scream(min(16, length / 2) * step, rng)
+            add(extras, y, at(t0 + length) - len(y), .12)
+    line.sort()
 
     # 808: one line for the whole song so slides and tails stay natural
     bass = ins.bass808(line, n / SR, p)[:n]
@@ -184,23 +183,30 @@ def render(beat, p, seed):
         a, m = int(t * SR), int(.14 * SR)
         m = min(m, n - a)
         pump[a: a + m] = np.minimum(pump[a: a + m], np.linspace(1 - p["pump"], 1, m))
+    if look["fry"]:
+        music = music * (1 - look["fry"]) + level(bitcrush(norm(distort(music, 20, "hard")), 6, 3), np.sqrt(np.mean(music ** 2)) + 1e-9) * look["fry"]
+    music = lowpass(music, look["dark"], .1)
+    mid = music.mean(axis=1, keepdims=True)
+    music = mid + (music - mid) * look["width"]
     music = level(reverb(music, rng, 1.1, p["space"]), .19 * p["synth_level"]) * pump[:, None]
     drums = norm(distort(ringmod(drums, 41, p["ring"]), p["drum_drive"], "hard", .75)) * .74 * p["drum_level"]
     mix = music + low + drums + extras
 
-    for i, block in enumerate(beat.playlist):
-        end = (i + 1) * 64
-        if block.get("stutter"):
+    for sc in beat.scenes:
+        end = (sc["start"] + sc["bars"]) * 16
+        if sc["exit"] == "stutter":
             a, w = at(end - 4), at(1)
             for k in range(1, 4):
                 mix[a + k * w: a + (k + 1) * w] = mix[a: a + w]
-        if block.get("tape"):
+        elif sc["exit"] == "tape":
             fx.tape_stop(mix, at(end - 4), at(end))
-        if block.get("hush"):
-            a, b = at(end - block["hush"]), at(end)
-            tail = extras[a:b].copy()
-            mix[a:b] = mix[a:b] * np.exp(-np.arange(b - a) / (.015 * SR))[:, None] + tail * .8
+        elif sc["exit"] in ("hush", "scream"):
+            a, b = at(end - (4 if sc["exit"] == "hush" else 2)), at(end)
+            mix[a:b] = mix[a:b] * np.exp(-np.arange(b - a) / (.015 * SR))[:, None] + extras[a:b] * .8
+    if beat.scenes[-1]["exit"] in ("tape", "cut"):
+        mix[at(beat.steps):] = 0
+    mix[-int(.4 * SR):] *= np.linspace(1, 0, int(.4 * SR))[:, None]
     if beat.tune:
         mix = shift(mix, beat.tune)
-    out, pushed = clip_master(shelf(mix, 7500, 2), p["loudness"])
+    out, pushed = clip_master(shelf(mix, 7500, look["air"]), p["loudness"])
     return out, pushed

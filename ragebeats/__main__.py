@@ -7,14 +7,10 @@ from pathlib import Path
 import numpy as np
 from . import learn
 from .recipes import RECIPES
-from .songs import LANES
+from .songs import compose, plan_journey
 
 NAMES = ("Halo Vandal Mercy Cinder Reaper Vertigo Sable Ratchet Nimbus Fang Mirage Turbo Cobalt Wraith Venom Prism Havoc Zephyr Onyx "
          "Static Ember Glacier Phantom Magnet Saber Voltage Orchid Riot Lynx Dagger Eclipse Quartz Inferno").split()
-
-
-def compose(p, seed):
-    return LANES[p["lane"]](p, np.random.default_rng(seed))
 
 
 def render_file(job, out):
@@ -36,6 +32,7 @@ def main():
     m.add_argument("artist", choices=RECIPES)
     m.add_argument("-n", type=int, default=4)
     m.add_argument("--seed", type=int)
+    m.add_argument("--drafts", type=int, default=2, help="beats rendered for every one kept")
     r = sub.add_parser("rate")
     r.add_argument("name")
     r.add_argument("score", type=float)
@@ -63,12 +60,16 @@ def main():
         from .mixdown import pick_presets
         rng = np.random.default_rng(a.seed)
         recipe = RECIPES[a.artist]
-        lanes = list(rng.permutation(recipe["choices"]["lane"]))
-        made = []
-        for k in range(a.n):
-            lane = str(lanes[k % len(lanes)])                                    # one of each style before repeats
-            p = learn.next_params(recipe, learn.history(data, a.artist, lane), rng)
-            p["lane"], seed = lane, int(rng.integers(2 ** 31))
+        past, made = learn.history(data, a.artist), []
+        deck = list(rng.permutation(recipe["choices"]["signature"]))
+        looks = list(rng.permutation(recipe["choices"]["finish"]))
+        for k in range(a.n * a.drafts):
+            p, seed = learn.next_params(recipe, past, rng), int(rng.integers(2 ** 31))
+            p["signature"] = str(deck[k % len(deck)])                             # a different instrument leads each beat
+            p["finish"] = str(looks[k % len(looks)])
+            p["bpm"] = int(rng.integers(*np.linspace(*recipe["ranges"]["bpm"], 4)[[k % 3, k % 3 + 1]].astype(int)))   # spread tempos out
+            earlier = [b["params"]["plan"] for b in data["beats"].values() if "plan" in b["params"]]
+            p["plan"] = plan_journey(rng, earlier, learn.taste(recipe, past))
             used = [x for b in data["beats"].values() for x in b["params"].get("presets", {}).values()]
             p["presets"] = pick_presets(compose(p, seed), used, rng)
             free = [x for x in NAMES if x not in data["beats"]]
@@ -76,11 +77,24 @@ def main():
             data["beats"][name] = {"artist": a.artist, "seed": seed, "params": p, "score": None}
             made.append(name)
         learn.save(book, data)
+        ok = []
         for k in range(0, len(made), 3):
             jobs = [subprocess.Popen([sys.executable, "-m", "ragebeats", "--dir", str(a.dir), "render", n]) for n in made[k: k + 3]]
-            for name, job in zip(made[k: k + 3], jobs):
-                p = data["beats"][name]["params"]
-                print(f"{name}: {p['lane']}, {p['bpm']} BPM" if job.wait() == 0 else f"{name}: FAILED")
+            ok += [n for n, job in zip(made[k: k + 3], jobs) if job.wait() == 0]
+        import soundfile as sf
+        from .listen import most_different, soundprint
+        heard = [b["print"] for n, b in data["beats"].items() if "print" in b]
+        prints = [soundprint(sf.read(a.dir / f"{n}.wav")[0]) for n in ok]
+        keep = {ok[i]: prints[i] for i in most_different(prints, min(a.n, len(ok)), heard)}
+        for n in made:
+            if n in keep:
+                p = data["beats"][n]["params"]
+                data["beats"][n]["print"] = [round(float(v), 3) for v in keep[n]]
+                print(f"{n}: {p['bpm']} BPM, {p['finish']}, " + " > ".join(k for k, _ in p["plan"]))
+            else:                                       # a draft that sounded too much like the others
+                del data["beats"][n]
+                (a.dir / f"{n}.wav").unlink(missing_ok=True)
+        learn.save(book, data)
 
 
 if __name__ == "__main__":

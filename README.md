@@ -2,7 +2,7 @@
 
 An AI that writes, plays and mixes full rage beats in the style of underground artists, then gets better from ratings.
 
-You ask for a beat. It picks a style, writes the riff, 808 and drums as short patterns, chooses synth sounds it hasn't used before, arranges everything into buildups and drops, and mixes a finished track. You score it out of 10, and the next batch leans toward what you liked.
+You ask for a beat. It writes a melody first, plans its own journey for that melody, chooses synth sounds it hasn't used before, and mixes a finished track. You score it out of 10, and the next batch leans toward what you liked.
 
 It isn't a prompt sent to somebody else's music generator. Every step, from the first note to the final clip, is code in this repo.
 
@@ -10,17 +10,18 @@ It isn't a prompt sent to somebody else's music generator. Every step, from the 
 
 ## How it makes a beat
 
-1. **Style.** Slayr's songs aren't one sound, so there are three lanes. *Rage* is a pulsing root note, clashing neighbour notes and half-step guitar. *Melodic* is bouncy saw chords with a simple lead. *Abstract* is squelchy textures and rhythms that pull against the drums.
-2. **Patterns.** It writes four-bar patterns for each part, with notes left out on purpose so they bounce. Tempo never changes, and a beat gets one key change at most.
-3. **808.** A main line that goes silent at the end of every other bar, plus a faster switch-up.
-4. **Sounds.** It plays the Surge XT synth. 2,431 presets were measured for brightness, attack, movement, width and more. It filters out names that suggest toy or game sounds, then picks presets unlike any used in earlier beats.
-5. **Effects.** A squelch chain (fast resonant filter, phaser, spectral gate, compression, distortion), stutters, tape stops and reversed screams.
-6. **Drums.** Each beat builds its own kit from coded hits layered with real recorded drums.
-7. **Mix.** The music ducks under the kick, and the whole beat is pushed into a clipper.
+There is no song template. Early versions had one, and every beat came out sounding like the same formula.
+
+1. **Idea.** It picks a mood and chords, drafts 400 melodies and keeps the best. Notes are played slightly off the grid, the way Slayr's producers place them, and the 808 follows the melody.
+2. **Journey.** There are 17 kinds of scene, such as solo piano, rage, half-step metal, twin guitars, a club section, dubstep, breakbeats and near-silence. It drafts thousands of routes through them, drops the shapeless ones, and keeps the one least like any beat it made before. Something changes every few bars, tempo stays put, and there's one key change at most.
+3. **Comebacks.** When a scene returns, it has to come back with new layers.
+4. **Sounds.** It plays the Surge XT synth, with 2,431 presets measured for brightness, attack, movement, width and more. A preset is never reused in a later beat. A different instrument leads each beat in a batch.
+5. **Finish.** Each beat is glossy, fried, raw or dusk, which changes its drums, 808, dirt and brightness.
+6. **Listening back.** It renders extra drafts, compares the finished audio, and throws away the ones that sound too alike.
 
 ## How it learns
 
-Every beat is saved with its settings, its random seed and its score in `beats/beats.json`. Settings from high-scoring beats get mixed together and nudged, with smaller nudges as scores go up. Each style learns from its own scores. About one in five beats is a wild card, so it keeps trying new things.
+Every beat is saved with its settings, its random seed and its score in `beats/beats.json`. Settings from high-scoring beats get mixed together and nudged, with smaller nudges as scores go up. Scores also teach the planner which scenes to use more. About one in five beats is a wild card, so it keeps trying new things.
 
 This is a search guided by ratings, not a neural network. Written notes are saved, but only number scores change the next batch automatically.
 
@@ -49,13 +50,15 @@ Beats are saved as WAV files in `beats/`. Run the tests with `python -m pytest`.
 | Path | What it does |
 |---|---|
 | `ragebeats/recipes.py` | The range of settings for each artist |
-| `ragebeats/songs.py` | Writes the patterns and arrangement for each style |
+| `ragebeats/melody.py` | Writes the melody, chords and feel |
+| `ragebeats/songs.py` | Plans the journey and writes every scene |
 | `ragebeats/sounds.py`, `presets.json` | Picks synth presets by how they measure |
 | `ragebeats/surge.py` | Plays the Surge XT synth |
 | `ragebeats/fx.py`, `dsp.py` | Effects |
 | `ragebeats/instruments.py`, `studio.py`, `recorded.py` | 808, drums and guitar |
 | `ragebeats/mixdown.py` | Renders and mixes the beat |
 | `tools/audition.py` | Measures every preset |
+| `ragebeats/listen.py` | Compares finished beats and drops lookalikes |
 | `ragebeats/learn.py` | Turns scores into the next batch |
 | `docs/feedback.md` | What each round got wrong and what changed |
 

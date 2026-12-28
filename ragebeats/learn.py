@@ -38,7 +38,14 @@ def save(path, data):
     path.write_text(json.dumps(data, indent=1))
 
 
-def history(data, artist, lane):
-    """Scores only teach the lane they were given in: a great melodic beat says little about a rage one."""
-    return [(b["params"], b["score"]) for b in data["beats"].values()
-            if b["artist"] == artist and b.get("score") is not None and b["params"].get("lane") == lane]
+def history(data, artist):
+    return [(b["params"], b["score"]) for b in data["beats"].values() if b["artist"] == artist and b.get("score") is not None]
+
+
+def taste(recipe, history):
+    """How much the planner should like each scene: the recipe's opinion, pulled toward beats that scored well."""
+    out = dict(recipe["taste"])
+    for p, score in history:
+        for kind in {k for k, _ in p.get("plan", [])}:
+            out[kind] = out.get(kind, 1.0) * 2 ** ((score - 5) / 5)
+    return out

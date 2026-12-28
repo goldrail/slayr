@@ -78,21 +78,6 @@ def pattern_gate(x, step, slots, on):
     return x * g[:, None]
 
 
-def triplets(x, step, bars):
-    """Replays the first three quarters of each bar's grid squeezed into dotted time, so 3 rolls over the drums' 4."""
-    w = int(step * 3 * SR)
-    out = np.zeros_like(x)
-    fade = np.minimum(1, np.minimum(np.arange(w), np.arange(w)[::-1]) / (0.003 * SR))[:, None]
-    for b in range(bars):
-        base = int(b * 16 * step * SR)
-        for k in range(5):
-            src, dst = base + int((k % 4) * 2 * step * SR), base + k * w
-            n = min(w, len(x) - src, len(out) - dst)
-            if n > 0:
-                out[dst: dst + n] += x[src: src + n] * fade[:n]
-    return out
-
-
 def tape_stop(mix, a, b):
     m = b - a
     pos = a + m * (1 - (1 - np.linspace(0, 1, m)) ** 2) * 0.5
