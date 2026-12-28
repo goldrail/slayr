@@ -26,7 +26,7 @@ This is a search guided by ratings, not a neural network. Written notes are save
 
 ## Use it
 
-Needs Python 3.11 or newer.
+Built and tested on Python 3.13.
 
     pip install -r requirements.txt
     pip install --no-deps tinysoundfont
