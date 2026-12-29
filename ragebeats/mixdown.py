@@ -2,7 +2,7 @@
 import numpy as np
 from . import fx, instruments as ins, surge
 from .dsp import (SR, add, bitcrush, butter_filter, clip_master, delay, distort, highpass, level, lowpass,
-                  reverb, ringmod, shelf)
+                  midi_hz, reverb, ringmod, saw, sine, supersaw)
 from .recorded import RECORDED, guitar, guitar_lead
 from .songs import clips
 from .sounds import choose
@@ -29,19 +29,6 @@ def shift(x, cents):
 
 def pitch_hit(x, semis):
     return shift(stereo(x), semis * 100)
-
-
-def scream(sec, rng):
-    """Reversed screams: the riser."""
-    n = int(sec * SR)
-    t = np.arange(n) / SR
-    out = np.zeros((n, 2))
-    for k in range(4):
-        f = rng.uniform(420, 760) * (1 + .25 * np.exp(-t * 3) + .03 * np.sin(2 * np.pi * rng.uniform(20, 38) * t))
-        src = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * .5 + rng.standard_normal(n) * .7
-        v = sum(g * butter_filter(src, "bandpass", [c * .85, c * 1.15], 2) for c, g in ((950, 1), (1500, .9), (2900, .6)))
-        add(out, ins.to_pan(v * np.exp(-t * 2.2 / sec), rng.uniform(-.7, .7)), 0)
-    return norm(distort(out, 16))[::-1]
 
 
 def drum_kit(p, rng):
@@ -81,12 +68,69 @@ LOUD = {"kick": 1, "clap": .7, "snare": .66, "hat": .36, "open": .36, "perc": .3
         "rkick": .9, "rsnare": .85, "rtom": .7, "ropen": .3, "crash": .34}
 
 
-def _vox(m, dur, rng, p):
-    return stereo(norm(ins.vocal_chop(m, dur, rng, p)))
+# How Slayr's released instrumentals spread their energy during a drop, in dB below the total, measured off YouTube ("Sloppy Joe" and BloodLuxe).
+# Beats Miles scored highest were already the closest to this. The rest were far too bright and harsh.
+EDGES = (20, 90, 250, 800, 2500, 7000, 18000)
+TONE = (-1.3, -7.5, -12.5, -15.0, -18.5, -19.5)
 
 
-REAL = {"GUITAR": guitar, "SOLO": guitar_lead, "STRINGS": PLAYERS.get("strings"), "TREMOLO": PLAYERS.get("tremolo"),
-        "PIANO": PLAYERS.get("piano") or RECORDED.get("piano"), "VOX": _vox}
+def balance(x):
+    """Energy per band in dB below the total, over the louder half of the audio."""
+    m = x.mean(axis=1)
+    w = np.blackman(8192)
+    hz = np.fft.rfftfreq(8192, 1 / SR)
+    e = []
+    for i in range(0, len(m) - 8192, SR // 4):
+        power = np.abs(np.fft.rfft(m[i: i + 8192] * w)) ** 2
+        e.append([power[(hz >= a) & (hz < b)].sum() for a, b in zip(EDGES, EDGES[1:])])
+    e = np.array(e)
+    e = e[e.sum(axis=1) >= np.median(e.sum(axis=1))].mean(axis=0)
+    return 10 * np.log10(e / e.sum() + 1e-12)
+
+
+def match_tone(x, amount=.85):
+    """One smooth EQ curve that moves the mix toward TONE."""
+    mids = np.log2([np.sqrt(a * b) for a, b in zip(EDGES, EDGES[1:])])
+    curve = np.zeros(6)
+    n = len(x)
+    hz = np.log2(np.maximum(np.fft.rfftfreq(n, 1 / SR), 10))
+    spec = np.fft.rfft(x, axis=0)
+    y = x
+    for _ in range(3):
+        curve = np.clip(curve + amount * (np.array(TONE) - balance(y)), -12, 12)
+        gain = 10 ** (np.interp(hz, mids, curve - curve.mean()) / 20)
+        y = np.fft.irfft(spec * gain[:, None], n, axis=0)
+    return y
+
+
+def _voice(make):
+    def play(m, dur, rng, p):
+        n = int((dur + .12) * SR)
+        t = np.arange(n) / SR
+        x = make(np.full(n, midi_hz(m)), t, dur, rng)
+        return x * (np.minimum(1, t / .003) * np.clip((dur + .1 - t) / .1, 0, 1))[:, None]
+    return play
+
+
+def _saws(f, t, dur, rng):
+    """A seven voice saw stack with the filter snapping shut a little, like a stock Serum chord."""
+    return lowpass(supersaw(f, rng, 7, .16), 2200 + 5000 * np.exp(-t * 7), .1)
+
+
+def _digital(f, t, dur, rng):
+    """A mono digital lead: saw and pulse, a little vibrato once a note is held, a fast filter bite."""
+    f = f * 2 ** (.18 * np.sin(2 * np.pi * 5.5 * t) * np.clip((t - .22) / .2, 0, 1) / 12)
+    x = saw(f) + .6 * (saw(f * 1.004, .2) - saw(f * 1.004, .55)) + .4 * saw(f / 2, .1)
+    return stereo(distort(lowpass(x, 1800 + 6500 * np.exp(-t * 9), .25), 5))
+
+
+def _osc3(f, t, dur, rng):
+    """FL's 3x Osc the way it was set on stream: one saw, two sines."""
+    return stereo((.45 * saw(f) + .6 * sine(f) + .4 * sine(f * 2)) * np.exp(-t * 2.5))
+
+
+REAL = {"GUITAR": guitar, "STRINGS": PLAYERS.get("strings"), "PIANO": PLAYERS.get("piano") or RECORDED.get("piano"),
+        "EPIANO": RECORDED.get("e_piano"), "SAWS": _voice(_saws), "DIGITAL": _voice(_digital), "OSC3": _voice(_osc3)}
 
 
 def play_part(part, preset, notes, key, step, rng, p):
@@ -131,7 +175,7 @@ def build_drums(bars):
         v = .25 + .75 * f
         out.append((s, "snare", v))
         if gap >= 1:
-            out.append((s, "kick", v))
+            out.append((s, "kick", v * .4))
         if f >= .5 and s % 2 == 0:
             out.append((s, "clap", v * .8))
         if f >= .375 and s % 4 == 2:
@@ -144,9 +188,9 @@ def fill(kind, end, rng):
     """The last half bar of a section."""
     if kind == "roll":
         return [(end - 4 + k * .5, "snare", .4 + .07 * k) for k in range(8)]
-    if kind == "toms":
-        return [(end - 6 + k, ("tom_l", "tom_r")[k % 2], .6 + .07 * k) for k in range(6)] + [(end - 2, "rsnare", 1)]
-    return [(end - 4 + k * 4 / 3, "rsnare", .7 + .1 * k) for k in range(3)]
+    if kind == "triplet":
+        return [(end - 4 + k * 4 / 3, "snare", .7 + .1 * k) for k in range(3)]
+    return []                                                       # just a hole
 
 
 def tighten(x, step, size):
@@ -201,7 +245,8 @@ def render(beat, p, seed):
                 x = loop_audio(name, sec["loop"], i % 2 == 1, sec["key"])
                 add(here, x, at(s))
         if sec.get("opens"):
-            here = lowpass(here, np.geomspace(700, 15000, len(here)), .15)
+            here = lowpass(here, np.geomspace(1100, 15000, len(here)), .15)
+        here *= .1 / (np.sqrt(np.mean(here[: at(size)] ** 2)) + 1e-9)          # the melody stays as loud when the drums and bass leave
         hits = []
         if sec.get("build"):
             wet = reverb(here, rng, 2.5, 1.2)
@@ -211,28 +256,22 @@ def render(beat, p, seed):
             hits = build_drums(sec["bars"])
             end = size - sec["hush"]
             add(extras, stereo(ins.riser(end * step, rng)), at(t0), .2)
-            up = np.linspace(0, 1, at(end))                            # a rising tone under the noise
-            f0 = 220 * 2 ** ((beat.loops["A"].root + sec["key"]) % 12 / 12) * 2 ** (2 * up ** 2)
-            add(extras, stereo(distort(np.sin(2 * np.pi * np.cumsum(f0) / SR), 10) * up ** 2.5), at(t0), .05)
-            y = scream(min(16, size / 4) * step, rng)
-            add(extras, y, at(t0 + end) - len(y), .12)
-            if sec["bars"] > 4:
-                for s in (size - 48, size - 32, size - 24, size - 16, size - 12, size - 8, size - 6):
-                    add(extras, norm(ins.chant(rng, p, "ey")), at(t0 + s), .1 + .1 * s / size)
-            add(extras, norm(ins.chant(rng, p, "ah")), at(t0 + size - 2), .3)      # the shout in the silence
         else:
             for s in range(0, size, 64):
                 pattern = sec["drums"][s >= half and size > 64]
                 hits += [(q + s, name, v) for q, name, v in lp.drums.get(pattern, [])]
-            if sec["drums"][1] and not sec.get("ends"):
-                hits = [h for h in hits if h[0] < size - 4] + fill(str(rng.choice(["roll", "toms", "triplet"])), size, rng)
-                y = scream(4 * step, rng)
-                add(extras, y, at(t0 + size) - len(y), .07)
+            if sec["drums"][1] and not sec.get("hush"):
+                hits = [h for h in hits if h[0] < size - 4] + fill(str(rng.choice(["roll", "triplet", "hole"])), size, rng)
+            if sec.get("tension"):                                     # the open hat on every beat, plus noise, over the last two bars
+                end = size - sec["hush"]
+                hits += [(s, "open", .4 + .4 * (s - size + 32) / 32) for s in range(size - 32, end, 4)]
+                y = ins.riser((end - size + 32) * step, rng)
+                add(extras, stereo(y), at(t0 + size - 32), .1)
         if sec.get("ends"):
             here *= np.linspace(1, 0, len(here))[:, None] ** .7
         add(music, here, at(t0))
         if sec["bass"]:
-            kind = "hard" if sec["bass"] == "hard" or sec["loop"] == "C" else "clean"
+            kind = "hard" if sec["bass"] == "hard" else "clean"
             for r in range(16 * sec.get("bass_from", 0), size, 64):
                 lines[kind] += [((t0 + r + s) * step, ln * step, m + sec["key"], sl + sec["key"] if sl else None)
                                 for s, ln, m, sl in lp.bass["main" if sec["bass"] == "hard" else sec["bass"]]]
@@ -242,11 +281,8 @@ def render(beat, p, seed):
             if "kick" in name:
                 kicks.append(at(t0 + s))
         if sec.get("hit"):
-            add(extras, ins.impact(rng, p), at(t0), .28)
-            add(extras, norm(ins.crash(rng, p)), at(t0), .13)
-            add(extras, norm(ins.chant(rng, p, "ey")), at(t0), .16)
-        elif k:
-            add(extras, norm(ins.glass(rng, p)), at(t0), .06)
+            add(extras, ins.impact(rng, p), at(t0), .16)
+            add(extras, norm(ins.crash(rng, p)), at(t0), .08)
         a, b = at(t0), at(t0 + size)
         gain[a:b] = np.linspace(sec["gain"] * .55, sec["gain"], b - a) if sec.get("build") else sec["gain"]
         gain[b:] = sec["gain"]
@@ -268,7 +304,7 @@ def render(beat, p, seed):
         pump[a: a + m] = np.minimum(pump[a: a + m], np.linspace(1 - p["pump"], 1, m))
     bass *= BASS_LEVEL * p["bass_level"]
     music = level(reverb(music, rng, 1.1, p["space"]), .19 * p["synth_level"]) * pump[:, None]
-    drums = norm(distort(drums, p["drum_drive"], "hard", .6)) * .62 * p["drum_level"]
+    drums = norm(distort(drums, p["drum_drive"], "hard", .6)) * .5 * p["drum_level"]
     smooth = butter_filter(gain, "lowpass", 40, 1)[:, None]
     mix = (music + stereo(bass * duck) + drums) * smooth
 
@@ -282,5 +318,5 @@ def render(beat, p, seed):
     mix[-int(.5 * SR):] *= np.linspace(1, 0, int(.5 * SR))[:, None]
     if beat.tune:
         mix = shift(mix, beat.tune)
-    out, pushed = clip_master(shelf(mix, 7500, p["air"]), p["loudness"])
+    out, pushed = clip_master(match_tone(mix), p["loudness"])
     return out, pushed

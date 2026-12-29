@@ -3,6 +3,9 @@ import json
 import numpy as np
 
 
+ENGINE = 8                                          # raise this when settings change meaning
+
+
 def random_params(recipe, rng):
     p = {k: float(rng.uniform(lo, hi)) for k, (lo, hi) in recipe["ranges"].items()}
     p.update({k: v[int(rng.integers(len(v)))] for k, v in recipe["choices"].items()})
@@ -41,4 +44,4 @@ def save(path, data):
 def history(data, artist):
     """Only beats from the current way of writing count: old settings mean something else now."""
     return [(b["params"], b["score"]) for b in data["beats"].values()
-            if b["artist"] == artist and b.get("score") is not None and "concept" in b["params"]]
+            if b["artist"] == artist and b.get("score") is not None and b.get("engine") == ENGINE]

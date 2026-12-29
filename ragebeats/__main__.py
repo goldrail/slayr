@@ -72,7 +72,7 @@ def main():
             p["presets"] = pick_presets(compose(p, seed), used, rng)
             free = [x for x in NAMES if x not in data["beats"]]
             name = free[int(rng.integers(len(free)))] if free else f"Beat {len(data['beats']) + 1}"
-            data["beats"][name] = {"artist": a.artist, "seed": seed, "params": p, "score": None}
+            data["beats"][name] = {"artist": a.artist, "seed": seed, "params": p, "score": None, "engine": learn.ENGINE}
             made.append(name)
         learn.save(book, data)
         ok, start = [], lambda n: subprocess.Popen([sys.executable, "-m", "ragebeats", "--dir", str(a.dir), "render", n])

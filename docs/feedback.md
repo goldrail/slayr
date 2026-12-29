@@ -10,7 +10,8 @@ What each round got wrong, and what changed because of it.
 | 4 | Vandal, Venom, Phantom | 6, 4 and 2 out of 10. Still similar, and made from a formula. Phantom is too abstract for Slayr | Removed the fixed layouts and the abstract style. Melody first, a planned journey per beat, four finishes, lookalikes thrown away |
 | 5 | Orchid, Zephyr, Inferno | 3, 2, and "bad". Too complicated, out of time, awkward tempo, loud bass the whole way through, no buildup or climax | Rewrote the method from real production videos: one simple loop on the grid, 156 to 168 BPM, an 808 that drops out, one buildup and one climax |
 | 6 | Saber | Too simple, weak buildup, not enough layers, doesn't change enough | Two loops plus a chopped one, 11 to 14 parts instead of 7, nine drum patterns, a change in nearly every 8 bar block, a much bigger buildup, five concepts with their own song order, less bass |
-| 7 | Reaper, Nova, Quartz, Tempest, Marrow | Waiting for scores | |
+| 7 | Reaper, Nova, Quartz, Tempest, Marrow | Quartz's intro is not bad, but there's no solid melody and the drop is corny. Use the same sounds Slayr uses | One repeating hook picked from 1,500 drafts, Slayr's on-screen sound setup, chants, glass, crashes and club drums removed from the drop, tone matched to real instrumentals |
+| 8 | Nimbus, Shiver, Hex, Eclipse, Sable | Waiting for scores | |
 
 ## Where the Slayr rules come from
 
@@ -35,3 +36,16 @@ What each round got wrong, and what changed because of it.
 - [How Avant Nova was made](https://www.youtube.com/watch?v=E3kNN7lRBK8): first bar of a loop repeated, pitched down 12 and distorted, two 808s, acoustic drums mixed with modern ones, lows taken out of the melody so the 808 matters
 - [waera's beat breakdowns](https://www.youtube.com/watch?v=1jl2PMbMEGs): counter melodies, a harder bass the second time the drop comes in, risers, chants and crowd noise
 - [Buildup guide](https://www.edmprod.com/ultimate-guide-build-ups/): snare rolls that double in speed, rising filters, silence before the drop
+
+## Measured tone
+
+Energy in a drop, in dB below the total. "Sloppy Joe" and BloodLuxe instrumentals were measured while playing on YouTube, so treat these as close, not exact.
+
+| | 20 to 90 Hz | 90 to 250 | 250 to 800 | 800 to 2500 | 2500 to 7000 | 7000 and up |
+|---|---|---|---|---|---|---|
+| Sloppy Joe | -1.6 | -6.7 | -12.2 | -14.6 | -17.5 | -17.2 |
+| Vandal (scored 6) | -3.5 | -6.3 | -6.7 | -12.4 | -15.1 | -19.4 |
+| Quartz | -4.9 | -8.1 | -9.9 | -6.2 | -8.3 | -15.4 |
+| Target now | -1.3 | -7.5 | -12.5 | -15.0 | -18.5 | -19.5 |
+
+Quartz and the rest of its batch had far too much upper middle, which is the harsh, fake part of the sound.

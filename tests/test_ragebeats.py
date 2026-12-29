@@ -4,7 +4,7 @@ import pytest
 from ragebeats import instruments as ins, learn, sounds
 from ragebeats.dsp import SR, midi_hz
 from ragebeats.loop import SCALE
-from ragebeats.mixdown import build_drums, pick_presets, render
+from ragebeats.mixdown import TONE, balance, build_drums, pick_presets, render
 from ragebeats.recipes import SLAYR
 from ragebeats.songs import clips, compose
 
@@ -23,7 +23,9 @@ def test_the_loops_are_in_key_and_locked_to_the_grid(seed):
             for name, notes in clips(lp, late).items():
                 assert notes and all(float(s).is_integer() and 0 <= s < 64 for s, _, _ in notes), name
                 assert all((m - lp.root) % 12 in SCALE and 21 <= m <= 112 for _, _, m in notes), name
-        assert 4 <= len(lp.lead) <= 24
+        first, again = ([(s % 32, m) for s, _, m in lp.lead if s // 32 == k] for k in (0, 1))
+        assert first == again and 7 <= len(first) <= 18                         # one hook, repeated so you remember it
+        assert [x[::2] for x in lp.lead if x[0] < 56] == [x[::2] for x in lp.lead2 if x[0] < 56]
         for line in lp.bass.values():
             assert line and all(28 <= m <= 53 for _, _, m, _ in line)
         for half in (0, 32):                                                    # the 808 shuts up every two bars
@@ -43,7 +45,7 @@ def test_the_song_keeps_changing_and_builds_to_one_climax(concept, seed):
     assert names[build - 1] == "breakdown" and top - build <= 2 and b.sections[build]["bars"] == 8
     most = max(len(h) for s in b.sections for h in s["halves"])
     assert most == max(len(h) for s in b.sections if s["name"].startswith("climax") for h in s["halves"]) >= 7
-    assert len(b.parts) >= 11
+    assert len(b.parts) >= 9
     feel = [(s["loop"], tuple(s["halves"][0]), tuple(s["drums"]), s["bass"]) for s in b.sections]
     assert all(x != y for x, y in zip(feel, feel[1:]))                          # no section repeats the one before it
     assert len({d for s in b.sections for d in s["drums"] if d}) >= 5
@@ -94,6 +96,7 @@ def test_render_is_clean_and_the_climax_is_loudest():
     p["presets"] = pick_presets(b, [], np.random.default_rng(3))
     x, _ = render(b, p, 7)
     assert np.isfinite(x).all() and .5 < np.abs(x).max() <= 1 and abs(x.mean()) < .01
+    assert np.abs(balance(x) - TONE).max() < 2.5                               # as dark and bass-led as the real thing
     loud, a = {}, 0
     for s in b.sections:
         n = int(s["bars"] * 16 * 60 / b.bpm / 4 * SR)

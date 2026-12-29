@@ -12,12 +12,13 @@ It isn't a prompt sent to somebody else's music generator. Every step, from the 
 
 The method comes from watching Slayr and the producer waera open their own project files on stream. They work in 8 bar blocks, and nearly every block swaps the drums, the 808 or the melody.
 
-1. **Loops.** Every beat has two different 4 bar loops in one key, plus a third made by chopping the first one and pitching it down an octave. Each has tall stacked chords, a lead simple enough to sing, a second melody that answers it, arps, and four 808 lines. Every note sits on the grid.
-2. **Concept.** Guitar, strings, club, chop or glide. The concept decides which instruments show up and the order of the song, so one opens on a drop, another has a long intro with no drums.
-3. **Song.** Nearly every 8 bar block changes something, and new parts come in halfway through. There are nine drum patterns, 11 or more parts per beat, and one key change at most. Tempo stays put, between 154 and 176 BPM.
-4. **Buildup.** Eight bars. The snare roll speeds up from quarter notes to 32nds, layers pile on, the loop gets chopped shorter and shorter, the last bar climbs an octave, then it cuts to silence with one shout. The climax is the loudest part with the most layers.
-5. **Sounds.** It plays the Surge XT synth, with 2,431 presets measured for brightness, attack, movement and more, next to recorded guitar, strings, piano and drums. Presets that wobble at their own speed are left out of the chords and lead, because they make a beat feel out of time. Recent presets aren't reused.
-6. **Listening back.** It can render extra drafts, compare the finished audio, and throw away the ones that sound too alike.
+1. **Chords.** Two different loops per beat, all in minor. Chords either roll in one note at a time and hold, or hit on every beat and leave a gap.
+2. **The hook.** One two bar melody. The code drafts 1,500 of them, scores each on how singable it is (small steps, a couple of leaps, one high point, a note it keeps coming home to), and keeps the best. It repeats, and only the last ending changes, so you remember it.
+3. **Song.** Five kinds: guitar, piano, stab, keys and arp. Each decides who plays the chords, who plays the hook, and the order of the song. Every 8 bar block mutes, adds or swaps something. Tempo stays put, between 150 and 164 BPM.
+4. **Buildup and drop.** Eight bars where the snare roll speeds up, the loop gets chopped shorter and the pitch climbs, then half a bar of silence. The drop is just the 808, the drums and the full melody landing together.
+5. **Sounds.** Rebuilt from what Slayr has open on stream: a grand piano with synths copying its chords, a digital lead, a bass made of one saw and two sines, a clean clipped 808 that rests every two bars, clap and snare together, quick snare rolls, a ting. It plays the Surge XT synth next to recorded piano, guitar, strings and drums. Recent presets aren't reused.
+6. **Tone matching.** Slayr's released instrumentals were measured for how much bass, middle and treble they carry. Every beat gets one smooth EQ curve that moves it to the same balance.
+7. **Listening back.** It can render extra drafts, compare the finished audio, and throw away the ones that sound too alike.
 
 ## How it learns
 

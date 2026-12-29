@@ -30,7 +30,7 @@ def candidates(role):
     return [n for n, v in BANK.items() if not CORNY.search(n) and not (re.search(r"Basses/|FX/|Ambian|Chords/", n)) and all(lo <= v.get(k, -1) <= hi for k, (lo, hi) in rules.items())]
 
 
-def choose(role, used, rng, memory=18):
+def choose(role, used, rng, memory=45):
     """Shortlist at random, then take the one least like what the last few beats used."""
     recent = used[-memory:]
     pool = [n for n in candidates(role) if n not in recent]
