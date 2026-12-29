@@ -33,6 +33,7 @@ def main():
     m.add_argument("-n", type=int, default=4)
     m.add_argument("--seed", type=int)
     m.add_argument("--drafts", type=int, default=2, help="beats rendered for every one kept")
+    m.add_argument("--concept", help="make only this kind, such as guitar or club")
     r = sub.add_parser("rate")
     r.add_argument("name")
     r.add_argument("score", type=float)
@@ -61,8 +62,12 @@ def main():
         rng = np.random.default_rng(a.seed)
         recipe = RECIPES[a.artist]
         past, made = learn.history(data, a.artist), []
+        order = [str(x) for x in rng.permutation(recipe["choices"]["concept"])]
         for k in range(a.n * a.drafts):
             p, seed = learn.next_params(recipe, past, rng), int(rng.integers(2 ** 31))
+            p["concept"] = a.concept or order[k % len(order)]              # neighbours never share a concept, or a tempo
+            lo, hi = recipe["ranges"]["bpm"]
+            p["bpm"] = round(lo + (hi - lo) * ((k * 2) % len(order) + rng.random()) / len(order))
             used = [x for b in data["beats"].values() for x in b["params"].get("presets", {}).values()]
             p["presets"] = pick_presets(compose(p, seed), used, rng)
             free = [x for x in NAMES if x not in data["beats"]]
@@ -70,10 +75,14 @@ def main():
             data["beats"][name] = {"artist": a.artist, "seed": seed, "params": p, "score": None}
             made.append(name)
         learn.save(book, data)
-        ok = []
+        ok, start = [], lambda n: subprocess.Popen([sys.executable, "-m", "ragebeats", "--dir", str(a.dir), "render", n])
         for k in range(0, len(made), 3):
-            jobs = [subprocess.Popen([sys.executable, "-m", "ragebeats", "--dir", str(a.dir), "render", n]) for n in made[k: k + 3]]
-            ok += [n for n, job in zip(made[k: k + 3], jobs) if job.wait() == 0]
+            jobs = {n: start(n) for n in made[k: k + 3]}
+            for n, job in jobs.items():
+                if job.wait() == 0 or start(n).wait() == 0:      # the synth plugin sometimes crashes, so try twice
+                    ok.append(n)
+                else:
+                    print(f"{n} failed to render twice and was dropped", file=sys.stderr)
         import soundfile as sf
         from .listen import most_different, soundprint
         heard = [b["print"] for n, b in data["beats"].items() if "print" in b]
@@ -83,7 +92,7 @@ def main():
             if n in keep:
                 p = data["beats"][n]["params"]
                 data["beats"][n]["print"] = [round(float(v), 3) for v in keep[n]]
-                print(f"{n}: {p['bpm']} BPM, {p['motion']} chords, opens with {p['opening']}")
+                print(f"{n}: {p['bpm']} BPM, {p['concept']}")
             else:                                       # a draft that sounded too much like the others
                 del data["beats"][n]
                 (a.dir / f"{n}.wav").unlink(missing_ok=True)

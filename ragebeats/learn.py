@@ -41,4 +41,4 @@ def save(path, data):
 def history(data, artist):
     """Only beats from the current way of writing count: old settings mean something else now."""
     return [(b["params"], b["score"]) for b in data["beats"].values()
-            if b["artist"] == artist and b.get("score") is not None and "motion" in b["params"]]
+            if b["artist"] == artist and b.get("score") is not None and "concept" in b["params"]]

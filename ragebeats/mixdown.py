@@ -3,12 +3,12 @@ import numpy as np
 from . import fx, instruments as ins, surge
 from .dsp import (SR, add, bitcrush, butter_filter, clip_master, delay, distort, highpass, level, lowpass,
                   reverb, ringmod, shelf)
-from .recorded import guitar
+from .recorded import RECORDED, guitar, guitar_lead
 from .songs import clips
 from .sounds import choose
-from .studio import drum
+from .studio import PLAYERS, drum
 
-BASS_LEVEL = 0.125
+BASS_LEVEL = 0.1
 
 
 def norm(x):
@@ -81,13 +81,21 @@ LOUD = {"kick": 1, "clap": .7, "snare": .66, "hat": .36, "open": .36, "perc": .3
         "rkick": .9, "rsnare": .85, "rtom": .7, "ropen": .3, "crash": .34}
 
 
+def _vox(m, dur, rng, p):
+    return stereo(norm(ins.vocal_chop(m, dur, rng, p)))
+
+
+REAL = {"GUITAR": guitar, "SOLO": guitar_lead, "STRINGS": PLAYERS.get("strings"), "TREMOLO": PLAYERS.get("tremolo"),
+        "PIANO": PLAYERS.get("piano") or RECORDED.get("piano"), "VOX": _vox}
+
+
 def play_part(part, preset, notes, key, step, rng, p):
     """The 4-bar loop of one part, with its effects and a tail."""
     total = 64 * step + 1.2
-    if part["role"] == "GUITAR":
+    if part["role"] in REAL:
         x = np.zeros((int(total * SR), 2))
         for s, ln, m in notes:
-            add(x, guitar(m + key, ln * step, rng, p), int(s * step * SR))
+            add(x, REAL[part["role"]](m + key, ln * step, rng, p), int(s * step * SR))
     else:
         x = surge.play(preset, [(s * step, max(.04, ln * step * .96), m + key, 112 if s % 4 == 0 else 100) for s, ln, m in notes], total)
     x = norm(x)
@@ -114,15 +122,57 @@ def pick_presets(beat, used, rng):
 
 
 def build_drums(bars):
-    """Quarters, eighths, then sixteenths, with the open hat joining at the end: the tension before the climax."""
+    """The roll: quarters, eighths, sixteenths, then 32nds, with toms, claps and an open hat piling on."""
     n, out = bars * 16, []
-    for s in range(0, n - 4):
+    s = 0.0
+    while s < n - 4:
         f = s / n
-        gap = 4 if f < .5 else 2 if f < .75 else 1
-        if s % gap == 0:
-            out += [(s, "snare", .25 + .7 * f), (s, "kick", .3 + .6 * f)] if gap > 1 else [(s, "snare", .25 + .7 * f)]
-        if f >= .5 and s % 4 == 0:
-            out.append((s, "open", .3 + .5 * f))
+        gap = 4 if f < .375 else 2 if f < .625 else 1 if f < .82 else .5
+        v = .25 + .75 * f
+        out.append((s, "snare", v))
+        if gap >= 1:
+            out.append((s, "kick", v))
+        if f >= .5 and s % 2 == 0:
+            out.append((s, "clap", v * .8))
+        if f >= .375 and s % 4 == 2:
+            out.append((s, "open", v))
+        s += gap
+    return out
+
+
+def fill(kind, end, rng):
+    """The last half bar of a section."""
+    if kind == "roll":
+        return [(end - 4 + k * .5, "snare", .4 + .07 * k) for k in range(8)]
+    if kind == "toms":
+        return [(end - 6 + k, ("tom_l", "tom_r")[k % 2], .6 + .07 * k) for k in range(6)] + [(end - 2, "rsnare", 1)]
+    return [(end - 4 + k * 4 / 3, "rsnare", .7 + .1 * k) for k in range(3)]
+
+
+def tighten(x, step, size):
+    """The end of a buildup: the loop gets cut shorter and shorter, and the last bar climbs in pitch."""
+    at = lambda s: int(round(s * step * SR))
+    out, src = x.copy(), x.copy()
+    fade = int(.004 * SR)
+
+    def paste(a, b, length):
+        while a < b - .01:
+            cut = src[at(size - 32): at(size - 32) + at(length)].copy()
+            cut[:fade] *= np.linspace(0, 1, fade)[:, None]
+            cut[-fade:] *= np.linspace(1, 0, fade)[:, None]
+            out[at(a): at(a) + len(cut)] = cut
+            a += length
+    paste(size - 32, size - 24, 8)
+    paste(size - 24, size - 16, 4)
+    paste(size - 16, size - 10, 2)
+    paste(size - 10, size, 1)
+    a, b = at(size - 16), at(size)
+    ratio = 2 ** (np.linspace(0, 1, b - a) ** 1.5)                    # up one octave
+    pos = np.cumsum(ratio) % (b - a - 2)
+    i = pos.astype(int)
+    f = (pos - i)[:, None]
+    seg = out[a:b].copy()
+    out[a:b] = seg[i] * (1 - f) + seg[i + 1] * f
     return out
 
 
@@ -132,33 +182,60 @@ def render(beat, p, seed):
     at = lambda s: int(round(s * step * SR))
     n = at(beat.steps) + int(1.5 * SR)
     music, drums, extras = (np.zeros((n, 2)) for _ in range(3))
-    kit, notes, cache = drum_kit(p, rng), clips(beat.loop), {}
-    line, kicks, t0 = [], [], 0
+    kit, cache = drum_kit(p, rng), {}
+    lines, kicks, t0 = {"clean": [], "hard": []}, [], 0
     gain = np.zeros(n)
-    for sec in beat.sections:
-        size = sec["bars"] * 16
+
+    def loop_audio(name, loop, late, key):
+        notes = clips(beat.loops[loop], late)[name]
+        tag = (name, key, tuple(notes))                               # the same notes are only ever played once
+        if tag not in cache:
+            cache[tag] = play_part(beat.parts[name], p["presets"].get(name), notes, key, step, rng, p)
+        return cache[tag]
+
+    for k, sec in enumerate(beat.sections):
+        size, half, lp = sec["bars"] * 16, sec["bars"] * 8, beat.loops[sec["loop"]]
         here = np.zeros((at(size) + int(1.2 * SR), 2))
-        for name in sec["parts"]:
-            if (name, sec["key"]) not in cache:
-                cache[name, sec["key"]] = play_part(beat.parts[name], p["presets"].get(name), notes[name], sec["key"], step, rng, p)
-            for s in range(0, size, 64):
-                add(here, cache[name, sec["key"]], at(s))
+        for i, s in enumerate(range(0, size, 64)):
+            for name in sec["halves"][s >= half and size > 64]:
+                x = loop_audio(name, sec["loop"], i % 2 == 1, sec["key"])
+                add(here, x, at(s))
         if sec.get("opens"):
-            here = lowpass(here, np.geomspace(500, 14000, len(here)), .15)
+            here = lowpass(here, np.geomspace(700, 15000, len(here)), .15)
+        hits = []
         if sec.get("build"):
-            here = highpass(lowpass(here, np.geomspace(700, 16000, len(here)), .25), 260)
+            wet = reverb(here, rng, 2.5, 1.2)
+            f = np.linspace(0, 1, len(here))[:, None] ** 2
+            here = tighten(here * (1 - .35 * f) + wet * .35 * f, step, size)
+            here = highpass(lowpass(here, np.geomspace(900, 17000, len(here)), .25), 200)
             hits = build_drums(sec["bars"])
-            y = ins.riser((size - 4) * step, rng)
-            add(extras, stereo(y), at(t0), .22)
-            y = scream(16 * step, rng)
-            add(extras, y, at(t0 + size - 4) - len(y), .1)
+            end = size - sec["hush"]
+            add(extras, stereo(ins.riser(end * step, rng)), at(t0), .2)
+            up = np.linspace(0, 1, at(end))                            # a rising tone under the noise
+            f0 = 220 * 2 ** ((beat.loops["A"].root + sec["key"]) % 12 / 12) * 2 ** (2 * up ** 2)
+            add(extras, stereo(distort(np.sin(2 * np.pi * np.cumsum(f0) / SR), 10) * up ** 2.5), at(t0), .05)
+            y = scream(min(16, size / 4) * step, rng)
+            add(extras, y, at(t0 + end) - len(y), .12)
+            if sec["bars"] > 4:
+                for s in (size - 48, size - 32, size - 24, size - 16, size - 12, size - 8, size - 6):
+                    add(extras, norm(ins.chant(rng, p, "ey")), at(t0 + s), .1 + .1 * s / size)
+            add(extras, norm(ins.chant(rng, p, "ah")), at(t0 + size - 2), .3)      # the shout in the silence
         else:
-            hits = [(s + r, k, v) for r in range(0, size, 64) for s, k, v in beat.loop.drums.get(sec["drums"], [])]
+            for s in range(0, size, 64):
+                pattern = sec["drums"][s >= half and size > 64]
+                hits += [(q + s, name, v) for q, name, v in lp.drums.get(pattern, [])]
+            if sec["drums"][1] and not sec.get("ends"):
+                hits = [h for h in hits if h[0] < size - 4] + fill(str(rng.choice(["roll", "toms", "triplet"])), size, rng)
+                y = scream(4 * step, rng)
+                add(extras, y, at(t0 + size) - len(y), .07)
         if sec.get("ends"):
-            here *= np.linspace(1, .0, len(here))[:, None] ** .7
+            here *= np.linspace(1, 0, len(here))[:, None] ** .7
         add(music, here, at(t0))
-        for r in range(0, size, 64):
-            line += [((t0 + r + s) * step, ln * step, m + sec["key"], sl + sec["key"] if sl else None) for s, ln, m, sl in beat.loop.bass.get(sec["bass"], [])]
+        if sec["bass"]:
+            kind = "hard" if sec["bass"] == "hard" or sec["loop"] == "C" else "clean"
+            for r in range(16 * sec.get("bass_from", 0), size, 64):
+                lines[kind] += [((t0 + r + s) * step, ln * step, m + sec["key"], sl + sec["key"] if sl else None)
+                                for s, ln, m, sl in lp.bass["main" if sec["bass"] == "hard" else sec["bass"]]]
         for s, name, v in hits:
             x = kit[name][int(rng.integers(len(kit[name])))]
             add(drums, norm(x), at(t0 + s), v * LOUD[name])
@@ -166,27 +243,34 @@ def render(beat, p, seed):
                 kicks.append(at(t0 + s))
         if sec.get("hit"):
             add(extras, ins.impact(rng, p), at(t0), .28)
-            add(extras, norm(ins.crash(rng, p)), at(t0), .12)
+            add(extras, norm(ins.crash(rng, p)), at(t0), .13)
+            add(extras, norm(ins.chant(rng, p, "ey")), at(t0), .16)
+        elif k:
+            add(extras, norm(ins.glass(rng, p)), at(t0), .06)
         a, b = at(t0), at(t0 + size)
-        gain[a:b] = np.linspace(sec["gain"] * .6, sec["gain"], b - a) if sec.get("build") else sec["gain"]
+        gain[a:b] = np.linspace(sec["gain"] * .55, sec["gain"], b - a) if sec.get("build") else sec["gain"]
         gain[b:] = sec["gain"]
         t0 += size
 
     bass = np.zeros(n)
-    y = ins.bass808(line, n / SR, p)[:n]
-    bass[: len(y)] = y
+    for kind, line in lines.items():
+        if not line:
+            continue
+        q = dict(p, bass_drive=p["bass_drive"] + 10, bass_top=p["bass_top"] * 1.8) if kind == "hard" else p
+        y = ins.bass808(line, n / SR, q)[:n]
+        on = np.abs(y) > .01
+        bass[: len(y)] += y * (1.12 if kind == "hard" else 1) / (np.sqrt(np.mean(y[on] ** 2)) + 1e-9)
     duck, pump = np.ones(n), np.ones(n)
     for a in kicks:
         m = min(int(.05 * SR), n - a)
         duck[a: a + m] = np.minimum(duck[a: a + m], np.linspace(.4, 1, m))
         m = min(int(.12 * SR), n - a)
         pump[a: a + m] = np.minimum(pump[a: a + m], np.linspace(1 - p["pump"], 1, m))
-    playing = np.abs(bass) > .01                                          # level it by when it plays, not by the silence around it
-    bass *= BASS_LEVEL * p["bass_level"] / (np.sqrt(np.mean(bass[playing] ** 2)) + 1e-9)
+    bass *= BASS_LEVEL * p["bass_level"]
     music = level(reverb(music, rng, 1.1, p["space"]), .19 * p["synth_level"]) * pump[:, None]
     drums = norm(distort(drums, p["drum_drive"], "hard", .6)) * .62 * p["drum_level"]
     smooth = butter_filter(gain, "lowpass", 40, 1)[:, None]
-    mix = (music + stereo(bass * duck) + drums) * smooth + extras
+    mix = (music + stereo(bass * duck) + drums) * smooth
 
     t0 = 0
     for sec in beat.sections:                                             # the gap before a drop
@@ -194,6 +278,7 @@ def render(beat, p, seed):
         if sec.get("hush"):
             a, b = at(t0 - sec["hush"]), at(t0)
             mix[a:b] *= np.exp(-np.arange(b - a) / (.02 * SR))[:, None]
+    mix += extras
     mix[-int(.5 * SR):] *= np.linspace(1, 0, int(.5 * SR))[:, None]
     if beat.tune:
         mix = shift(mix, beat.tune)

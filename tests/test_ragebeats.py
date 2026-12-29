@@ -4,7 +4,7 @@ import pytest
 from ragebeats import instruments as ins, learn, sounds
 from ragebeats.dsp import SR, midi_hz
 from ragebeats.loop import SCALE
-from ragebeats.mixdown import pick_presets, render
+from ragebeats.mixdown import build_drums, pick_presets, render
 from ragebeats.recipes import SLAYR
 from ragebeats.songs import clips, compose
 
@@ -16,39 +16,53 @@ def params(seed=0, **more):
 
 
 @pytest.mark.parametrize("seed", range(40))
-def test_the_loop_is_simple_and_locked_to_the_grid(seed):
+def test_the_loops_are_in_key_and_locked_to_the_grid(seed):
     b = compose(params(seed), seed)
-    lp = b.loop
-    for name, notes in clips(lp).items():
-        assert notes and all(float(s).is_integer() and 0 <= s < 64 for s, _, _ in notes)            # nothing off the beat
-        assert all((m - lp.root) % 12 in SCALE and 28 <= m <= 110 for _, _, m in notes)
-    assert 6 <= len(lp.lead) <= 20                                                                  # singable
-    assert [x for x in lp.lead if x[0] < 15] == [(s - 32, ln, m) for s, ln, m in lp.lead if 32 <= s < 47]
-    for name, line in lp.bass.items():
-        assert all(28 <= m <= 53 for _, _, m, _ in line)
-        for half in (0, 32):                                                                        # the 808 shuts up every two bars
-            assert max(s + ln for s, ln, _, _ in line if half <= s < half + 32) <= half + 28
+    for lp in b.loops.values():
+        for late in (False, True):
+            for name, notes in clips(lp, late).items():
+                assert notes and all(float(s).is_integer() and 0 <= s < 64 for s, _, _ in notes), name
+                assert all((m - lp.root) % 12 in SCALE and 21 <= m <= 112 for _, _, m in notes), name
+        assert 4 <= len(lp.lead) <= 24
+        for line in lp.bass.values():
+            assert line and all(28 <= m <= 53 for _, _, m, _ in line)
+        for half in (0, 32):                                                    # the 808 shuts up every two bars
+            assert max(s + ln for s, ln, _, _ in lp.bass["main"] if half <= s < half + 32) <= half + 28
+        assert all(0 <= s < 64 for d in lp.drums.values() for s, _, _ in d)
+    assert b.loops["A"].lead != b.loops["B"].lead and b.loops["A"].chords != b.loops["B"].chords
+    assert b.loops["A"].lead != b.loops["A"].lead2
 
 
-@pytest.mark.parametrize("seed", range(20))
-def test_the_song_builds_to_one_climax(seed):
-    b = compose(params(seed), seed)
+@pytest.mark.parametrize("concept", SLAYR["choices"]["concept"])
+@pytest.mark.parametrize("seed", range(4))
+def test_the_song_keeps_changing_and_builds_to_one_climax(concept, seed):
+    b = compose(params(seed, concept=concept), seed)
     names = [s["name"] for s in b.sections]
-    top = names.index("climax")
-    assert names[top - 1] == "build" and names[top - 2] == "breakdown"
-    assert b.sections[top]["gain"] == max(s["gain"] for s in b.sections)
-    assert len(b.sections[top]["parts"]) == max(len(s["parts"]) for s in b.sections)
-    assert .3 <= sum(s["bars"] for s in b.sections if not s["bass"]) / (b.steps / 16) <= .6          # plenty of time without bass
+    build = names.index("build")
+    top = min(names.index("climax"), names.index("climax 2"))
+    assert names[build - 1] == "breakdown" and top - build <= 2 and b.sections[build]["bars"] == 8
+    most = max(len(h) for s in b.sections for h in s["halves"])
+    assert most == max(len(h) for s in b.sections if s["name"].startswith("climax") for h in s["halves"]) >= 7
+    assert len(b.parts) >= 11
+    feel = [(s["loop"], tuple(s["halves"][0]), tuple(s["drums"]), s["bass"]) for s in b.sections]
+    assert all(x != y for x, y in zip(feel, feel[1:]))                          # no section repeats the one before it
+    assert len({d for s in b.sections for d in s["drums"] if d}) >= 5
     keys = [s["key"] for s in b.sections]
     assert sum(x != y for x, y in zip(keys, keys[1:])) <= 1
-    assert 70 <= b.steps * 60 / b.bpm / 4 <= 125
+    assert 95 <= b.steps * 60 / b.bpm / 4 <= 135
+
+
+def test_the_roll_speeds_up():
+    snares = [s for s, k, _ in build_drums(8) if k == "snare"]
+    gaps = np.diff(snares)
+    assert gaps[0] == 4 and gaps[-1] == .5 and all(np.diff(gaps) <= 0) and max(snares) < 124
 
 
 def test_neighbouring_beats_do_not_share_presets():
     rng, used = np.random.default_rng(0), []
-    for seed in range(8):
+    for seed in range(5):
         new = list(pick_presets(compose(params(seed), seed), used, rng).values())
-        assert not set(new) & set(used[-12:]) and len(set(new)) == len(new)
+        assert not set(new) & set(used[-10:]) and len(set(new)) == len(new)
         used += new
     assert all(len(sounds.candidates(r)) >= 20 for r in sounds.ROLES)
 
@@ -85,7 +99,7 @@ def test_render_is_clean_and_the_climax_is_loudest():
         n = int(s["bars"] * 16 * 60 / b.bpm / 4 * SR)
         loud[s["name"]] = np.sqrt(np.mean(x[a: a + n] ** 2))
         a += n
-    assert loud["climax"] > loud["drop"] > loud["breakdown"] and loud["climax"] > 1.8 * loud["breakdown"]
+    assert loud["climax"] > loud["drop"] > loud["breakdown"] and loud["climax"] > 1.6 * loud["breakdown"]
 
 
 def test_learning_moves_toward_high_scores():

@@ -10,13 +10,14 @@ It isn't a prompt sent to somebody else's music generator. Every step, from the 
 
 ## How it makes a beat
 
-The method comes from watching Slayr and the producer waera build beats on screen. They keep it simple: one strong 4 or 8 bar loop, about ten parts, then an arrangement made by muting parts and bringing them back.
+The method comes from watching Slayr and the producer waera open their own project files on stream. They work in 8 bar blocks, and nearly every block swaps the drums, the 808 or the melody.
 
-1. **Loop.** Tall stacked chords, one lead simple enough to sing (the best of 500 drafts), a quiet arp, simple drums. Every note sits on the grid.
-2. **808.** It follows the chords, then goes silent at the end of every two bars. The 808 is out completely for 30% to 60% of the song, and it switches pattern halfway.
-3. **Song.** Intro, drop, a lighter verse, second drop, breakdown, buildup, a cut to silence, climax, outro. The climax is always the loudest part with the most layers. There's one key change at most, and tempo stays put, between 156 and 168 BPM.
-4. **Sounds.** It plays the Surge XT synth, with 2,431 presets measured for brightness, attack, movement and more. Presets that wobble at their own speed are left out of the chords and lead, because they make a beat feel out of time. Recent presets aren't reused.
-5. **Listening back.** It can render extra drafts, compare the finished audio, and throw away the ones that sound too alike.
+1. **Loops.** Every beat has two different 4 bar loops in one key, plus a third made by chopping the first one and pitching it down an octave. Each has tall stacked chords, a lead simple enough to sing, a second melody that answers it, arps, and four 808 lines. Every note sits on the grid.
+2. **Concept.** Guitar, strings, club, chop or glide. The concept decides which instruments show up and the order of the song, so one opens on a drop, another has a long intro with no drums.
+3. **Song.** Nearly every 8 bar block changes something, and new parts come in halfway through. There are nine drum patterns, 11 or more parts per beat, and one key change at most. Tempo stays put, between 154 and 176 BPM.
+4. **Buildup.** Eight bars. The snare roll speeds up from quarter notes to 32nds, layers pile on, the loop gets chopped shorter and shorter, the last bar climbs an octave, then it cuts to silence with one shout. The climax is the loudest part with the most layers.
+5. **Sounds.** It plays the Surge XT synth, with 2,431 presets measured for brightness, attack, movement and more, next to recorded guitar, strings, piano and drums. Presets that wobble at their own speed are left out of the chords and lead, because they make a beat feel out of time. Recent presets aren't reused.
+6. **Listening back.** It can render extra drafts, compare the finished audio, and throw away the ones that sound too alike.
 
 ## How it learns
 
@@ -49,8 +50,8 @@ Beats are saved as WAV files in `beats/`. Run the tests with `python -m pytest`.
 | Path | What it does |
 |---|---|
 | `ragebeats/recipes.py` | The range of settings for each artist |
-| `ragebeats/loop.py` | Writes the chords, lead, arp, 808 and drums |
-| `ragebeats/songs.py` | Arranges the loop into a song |
+| `ragebeats/loop.py` | Writes the chords, melodies, 808 lines and drum patterns |
+| `ragebeats/songs.py` | Five concepts that turn the loops into a song |
 | `ragebeats/sounds.py`, `presets.json` | Picks synth presets by how they measure |
 | `ragebeats/surge.py` | Plays the Surge XT synth |
 | `ragebeats/fx.py`, `dsp.py` | Effects |
