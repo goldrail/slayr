@@ -11,7 +11,30 @@ What each round got wrong, and what changed because of it.
 | 5 | Orchid, Zephyr, Inferno | 3, 2, and "bad". Too complicated, out of time, awkward tempo, loud bass the whole way through, no buildup or climax | Rewrote the method from real production videos: one simple loop on the grid, 156 to 168 BPM, an 808 that drops out, one buildup and one climax |
 | 6 | Saber | Too simple, weak buildup, not enough layers, doesn't change enough | Two loops plus a chopped one, 11 to 14 parts instead of 7, nine drum patterns, a change in nearly every 8 bar block, a much bigger buildup, five concepts with their own song order, less bass |
 | 7 | Reaper, Nova, Quartz, Tempest, Marrow | Quartz's intro is not bad, but there's no solid melody and the drop is corny. Use the same sounds Slayr uses | One repeating hook picked from 1,500 drafts, Slayr's on-screen sound setup, chants, glass, crashes and club drums removed from the drop, tone matched to real instrumentals |
-| 8 | Nimbus, Shiver, Hex, Eclipse, Sable | Waiting for scores | |
+| 8 | Nimbus, Shiver, Hex, Eclipse, Sable | Eclipse is nice but its main part feels slow. All sound corny and plain, not like something Slayr would rap over. The melody should be clear from the very start. Study the producers | Hook from the first second, melodies that keep moving, chopped chords, texture loops, clashing plucks, wider mix, harder pumping, a verse with room to rap, faster drums |
+| 9 | Eclipse 2, Talon, Mirage, Cinder, Comet | Waiting for scores | |
+
+## Producers
+
+Credits are from the [Half Blood](https://en.wikipedia.org/wiki/Half_Blood_(mixtape)) and [Avant Nova](https://en.wikipedia.org/wiki/Avant_Nova) pages. The methods come from tutorials made in each producer's style, not from the producers, except where it says so.
+
+- **waera** ("Sloppy Joe", "Love Blur", "Never Go Down", "Brand New"): saw chords with one hit left out for bounce, the bass notes copied down an octave, leads with gaps, short staccato strings on the same chords, the whole melody slightly out of tune, simple drums, a snare roll every four bars. Uses FL Studio ([interview](https://ibreathemusicallday.substack.com/p/a-conversation-with-waera)). Tutorials: [1](https://www.youtube.com/watch?v=LZc7RVKGUh4), [2](https://www.youtube.com/watch?v=pLnEf4FKKsI)
+- **M8I** ("Brain Fog", "Daytona", "Died but Came Back", "Nova"): [textured style](https://www.youtube.com/watch?v=ew-_4GsVLns) at 148 BPM with 26 tracks: gritty bass, a droning saw, a dense clashing pluck, a lead that runs in eighth notes, a fast octave-jumping arp, three texture loops, five snares, one long 808. [EDM style](https://www.youtube.com/watch?v=i1c_QTzWhT8) at 132 BPM: kick on every beat, open hat between, heavy pumping
+- **Chris Marek** ("Flashout Freestyle", "I Got Taste", "Promise"): metal guitar, sirens, blown-out sound
+- Others: Jackwya, 808toofly, Doxxmade, prettifun, Nxah, Kay Boba
+
+## Movement
+
+Rounds 1 to 8 were plain because the middle of the mix barely moved. Hits per second in a drop, measured off playback:
+
+| | 250 to 800 Hz | 800 to 2500 Hz |
+|---|---|---|
+| BloodLuxe instrumentals | 1.2 to 3.3 | 1.2 to 2.2 |
+| "party" (with vocals) | 4.7 | 3.5 |
+| Eclipse | 0.3 | 0.2 |
+| Round 9 drops | 0.7 to 2.6 | 0.1 to 2.6 |
+
+"party" is 140 BPM and still feels fast, because the melody and hats never stop. Its intro is only about 3 dB quieter than its drop.
 
 ## Where the Slayr rules come from
 
@@ -46,6 +69,7 @@ Energy in a drop, in dB below the total. "Sloppy Joe" and BloodLuxe instrumental
 | Sloppy Joe | -1.6 | -6.7 | -12.2 | -14.6 | -17.5 | -17.2 |
 | Vandal (scored 6) | -3.5 | -6.3 | -6.7 | -12.4 | -15.1 | -19.4 |
 | Quartz | -4.9 | -8.1 | -9.9 | -6.2 | -8.3 | -15.4 |
-| Target now | -1.3 | -7.5 | -12.5 | -15.0 | -18.5 | -19.5 |
+| Target in round 8 | -1.3 | -7.5 | -12.5 | -15.0 | -18.5 | -19.5 |
+| Target now, with more middle | -2.2 | -8.0 | -9.8 | -11.8 | -15.5 | -16.5 |
 
 Quartz and the rest of its batch had far too much upper middle, which is the harsh, fake part of the sound.

@@ -34,6 +34,9 @@ def choose(role, used, rng, memory=45):
     """Shortlist at random, then take the one least like what the last few beats used."""
     recent = used[-memory:]
     pool = [n for n in candidates(role) if n not in recent]
+    while len(pool) < 5 and recent:                                  # a small role runs out, so forget the oldest first
+        recent = recent[len(recent) // 2 + 1:]
+        pool = [n for n in candidates(role) if n not in recent]
     short = [pool[i] for i in rng.choice(len(pool), size=min(10, len(pool)), replace=False)]
     old = np.array([fingerprint(u) for u in recent if u in BANK])
     if not len(old):

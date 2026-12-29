@@ -57,6 +57,8 @@ def drum_kit(p, rng):
         "rkick": [distort(stack((pick("kick"), 1), (ins.kick(p), .8)), 8)], "rsnare": [distort(stack((x, 1)), 9) for x in real["snare"][:4]],
         "rtom": [stack((x, 1)) for x in real["tom"]], "ropen": [stack((x, 1)) for x in real["open"]], "crash": [stack((x, 1)) for x in real["crash"]],
     }
+    kit["sn2"] = [bitcrush(norm(pitch_hit(snare, 5)), 6, 5) * [1, .45]]
+    kit["sn3"] = [distort(stack((zap, 1), (pitch_hit(pick("snare"), 8), .6)), 10, "hard") * [.45, 1]]
     tom = pitch_hit(pick("tom"), down)
     kit["tom_l"], kit["tom_r"] = [stereo(tom) * [1, .25]], [stereo(pitch_hit(tom, 3)) * [.25, 1]]
     if p["crush"] > .15:
@@ -64,14 +66,14 @@ def drum_kit(p, rng):
     return kit
 
 
-LOUD = {"kick": 1, "clap": .7, "snare": .66, "hat": .36, "open": .36, "perc": .3, "tom_l": .6, "tom_r": .6,
+LOUD = {"kick": 1, "clap": .7, "snare": .66, "hat": .36, "open": .36, "perc": .3, "sn2": .4, "sn3": .4, "tom_l": .6, "tom_r": .6,
         "rkick": .9, "rsnare": .85, "rtom": .7, "ropen": .3, "crash": .34}
 
 
-# How Slayr's released instrumentals spread their energy during a drop, in dB below the total, measured off YouTube ("Sloppy Joe" and BloodLuxe).
+# How Slayr's released instrumentals spread their energy during a drop, in dB below the total, measured off YouTube ("Sloppy Joe", BloodLuxe and "party").
 # Beats Miles scored highest were already the closest to this. The rest were far too bright and harsh.
 EDGES = (20, 90, 250, 800, 2500, 7000, 18000)
-TONE = (-1.3, -7.5, -12.5, -15.0, -18.5, -19.5)
+TONE = (-2.2, -8.0, -9.8, -11.8, -15.5, -16.5)
 
 
 def balance(x):
@@ -129,7 +131,29 @@ def _osc3(f, t, dur, rng):
     return stereo((.45 * saw(f) + .6 * sine(f) + .4 * sine(f * 2)) * np.exp(-t * 2.5))
 
 
-REAL = {"GUITAR": guitar, "STRINGS": PLAYERS.get("strings"), "PIANO": PLAYERS.get("piano") or RECORDED.get("piano"),
+def _grit(f, t, dur, rng):
+    """M8I's textured bass: a detuned saw pushed hard, then crushed so it crackles."""
+    x = distort(saw(f) + saw(f * 1.007, .4) + .6 * saw(f / 2, .2), 18, "hard")
+    return stereo(bitcrush(lowpass(x, 900 + 1800 * np.exp(-t * 6), .4), 6, 5))
+
+
+def texture(x, step, seed):
+    """A loop made of the beat itself: cut into 16ths, shuffled, some reversed, crushed and ringing, different in each ear."""
+    rng, size = np.random.default_rng(seed), int(step * SR)
+    count = int(64 * step * SR) // size
+    out = np.zeros((count * size, 2))
+    fade = np.minimum(1, np.minimum(np.arange(size), np.arange(size)[::-1]) / 120)
+    for c in (0, 1):
+        order, flip, on = rng.integers(count, size=16), rng.random(16) < .4, rng.random(16) < .75
+        for k in range(count):
+            if on[k % 16]:
+                cut = x[order[k % 16] * size: (order[k % 16] + 1) * size, c]
+                out[k * size: (k + 1) * size, c] = (cut[::-1] if flip[k % 16] else cut) * fade
+    out = ringmod(bitcrush(norm(out), 5, 7), float(rng.uniform(300, 1400)), .5)
+    return highpass(out, 500)
+
+
+REAL = {"GRIT": _voice(_grit), "GUITAR": guitar, "STRINGS": PLAYERS.get("strings"), "PIANO": PLAYERS.get("piano") or RECORDED.get("piano"),
         "EPIANO": RECORDED.get("e_piano"), "SAWS": _voice(_saws), "DIGITAL": _voice(_digital), "OSC3": _voice(_osc3)}
 
 
@@ -149,7 +173,13 @@ def play_part(part, preset, notes, key, step, rng, p):
         x = fx.squash(x, .5)
     if "delay" in part["fx"]:
         x = delay(x, step * 3, .3, .18)
+    if "crush" in part["fx"]:
+        x = bitcrush(norm(x), 6, 6)
     x = highpass(x, part["cut"])
+    if "twin" in part["fx"]:                                          # right ear plays the same thing 13 ms late and slightly sharp
+        late = np.roll(shift(x, 9)[: len(x)], int(.013 * SR), axis=0)
+        late = np.vstack([late, np.zeros((max(0, len(x) - len(late)), 2))])
+        x = np.column_stack([x[:, 0] + .4 * late[:, 0], late[:, 1] + .4 * x[:, 1]])
     if part["pan"]:
         x = x * [min(1, 1 - part["pan"]), min(1, 1 + part["pan"])]
     return level(x, part["level"])
@@ -244,9 +274,12 @@ def render(beat, p, seed):
             for name in sec["halves"][s >= half and size > 64]:
                 x = loop_audio(name, sec["loop"], i % 2 == 1, sec["key"])
                 add(here, x, at(s))
-        if sec.get("opens"):
-            here = lowpass(here, np.geomspace(1100, 15000, len(here)), .15)
-        here *= .1 / (np.sqrt(np.mean(here[: at(size)] ** 2)) + 1e-9)          # the melody stays as loud when the drums and bass leave
+        here *= (.1 if sec["bass"] else .135) / (np.sqrt(np.mean(here[: at(size)] ** 2)) + 1e-9)          # the melody stays as loud when the drums and bass leave
+        if sec.get("texture"):
+            loop = here[: at(64) + 1]
+            tex = level(texture(loop, step, seed + ord(sec["loop"])), .028 * sec["texture"])
+            for s in range(0, size, 64):
+                add(here, tex, at(s))
         hits = []
         if sec.get("build"):
             wet = reverb(here, rng, 2.5, 1.2)
@@ -300,8 +333,8 @@ def render(beat, p, seed):
     for a in kicks:
         m = min(int(.05 * SR), n - a)
         duck[a: a + m] = np.minimum(duck[a: a + m], np.linspace(.4, 1, m))
-        m = min(int(.12 * SR), n - a)
-        pump[a: a + m] = np.minimum(pump[a: a + m], np.linspace(1 - p["pump"], 1, m))
+        m = min(int(.2 * SR), n - a)
+        pump[a: a + m] = np.minimum(pump[a: a + m], 1 - p["pump"] * np.linspace(1, 0, m) ** 1.5)
     bass *= BASS_LEVEL * p["bass_level"]
     music = level(reverb(music, rng, 1.1, p["space"]), .19 * p["synth_level"]) * pump[:, None]
     drums = norm(distort(drums, p["drum_drive"], "hard", .6)) * .5 * p["drum_level"]
