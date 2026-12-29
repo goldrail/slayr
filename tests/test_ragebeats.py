@@ -126,3 +126,18 @@ def test_the_tune_is_there_from_the_first_second(seed):
         assert set(first["halves"][0]) & {"tune", "bells"} and not first.get("opens")
         assert min(s for s, _, _ in b.loops["A"].lead) <= 2
         assert len([x for x in b.loops["A"].lead if x[0] < 32]) >= 12                # a running hook really runs
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_the_melodic_style_writes_a_new_tune_in_key(seed):
+    from ragebeats.recipes import MELODIC
+    p = learn.random_params(MELODIC, np.random.default_rng(seed))
+    b, other = compose(p, seed), compose(p, seed + 100)
+    lp = b.loops["A"]
+    assert 148 <= b.bpm <= 152 and lp.lead != other.loops["A"].lead
+    for name in b.parts:
+        notes = clips(lp)[name]
+        assert notes and all(0 <= s < 64 and (m - lp.root) % 12 in lp.scale and 21 <= m <= 112 for s, _, m in notes), name
+    assert all(28 <= m <= 53 for line in lp.bass.values() for _, _, m, _ in line)
+    assert {d for s in b.sections for d in s["drums"] if d} <= set(lp.drums)
+    assert max(x[2] for x in lp.lead) - min(x[2] for x in lp.lead) >= 9

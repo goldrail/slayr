@@ -20,6 +20,8 @@ The method comes from watching Slayr and the producer waera open their own proje
 6. **Tone matching.** Slayr's released music was measured for how much bass, middle and treble it carries. Every beat gets one smooth EQ curve that moves it to the same balance.
 7. **Listening back.** It can render extra drafts, compare the finished audio, and throw away the ones that sound too alike.
 
+There is also a warm, clean style, `slayr-melodic`, built and measured against "Love Blur": 150 BPM, piano, pops and xylophone playing one busy tune, one big drop, and a breakbeat ending. The tune is new every time.
+
 ## How it learns
 
 Every beat is saved with its settings, its random seed and its score in `beats/beats.json`. Settings from high-scoring beats get mixed together and nudged, with smaller nudges as scores go up. Only beats made with the current method count, because older settings meant something else. About one in five beats is a wild card, so it keeps trying new things.
@@ -41,6 +43,7 @@ Install [Surge XT](https://surge-synthesizer.github.io/), then point the code at
 So far this has only been run on Linux. Then:
 
     python -m ragebeats make slayr -n 4
+    python -m ragebeats make slayr-melodic -n 3
     python -m ragebeats rate "Halo" 7 "808 is hard, lead is too loud"
     python -m ragebeats list
 
@@ -53,6 +56,7 @@ Beats are saved as WAV files in `beats/`. Run the tests with `python -m pytest`.
 | `ragebeats/recipes.py` | The range of settings for each artist |
 | `ragebeats/loop.py` | Writes the chords, melodies, 808 lines and drum patterns |
 | `ragebeats/songs.py` | Five concepts that turn the loops into a song |
+| `ragebeats/melodic.py` | The warm style |
 | `ragebeats/sounds.py`, `presets.json` | Picks synth presets by how they measure |
 | `ragebeats/surge.py` | Plays the Surge XT synth |
 | `ragebeats/fx.py`, `dsp.py` | Effects |

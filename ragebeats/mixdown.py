@@ -90,7 +90,7 @@ def balance(x):
     return 10 * np.log10(e / e.sum() + 1e-12)
 
 
-def match_tone(x, amount=.85):
+def match_tone(x, amount=.85, target=TONE):
     """One smooth EQ curve that moves the mix toward TONE."""
     mids = np.log2([np.sqrt(a * b) for a, b in zip(EDGES, EDGES[1:])])
     curve = np.zeros(6)
@@ -99,7 +99,7 @@ def match_tone(x, amount=.85):
     spec = np.fft.rfft(x, axis=0)
     y = x
     for _ in range(3):
-        curve = np.clip(curve + amount * (np.array(TONE) - balance(y)), -12, 12)
+        curve = np.clip(curve + amount * (np.array(target) - balance(y)), -12, 12)
         gain = 10 ** (np.interp(hz, mids, curve - curve.mean()) / 20)
         y = np.fft.irfft(spec * gain[:, None], n, axis=0)
     return y
@@ -153,7 +153,33 @@ def texture(x, step, seed):
     return highpass(out, 500)
 
 
-REAL = {"GRIT": _voice(_grit), "GUITAR": guitar, "STRINGS": PLAYERS.get("strings"), "PIANO": PLAYERS.get("piano") or RECORDED.get("piano"),
+def _pops(f, t, dur, rng):
+    """Like Zenology's Pops Seq: a soft synth that pops open and shuts right away."""
+    return lowpass(supersaw(f, rng, 5, .1), 500 + 5200 * np.exp(-t * 26), .12) * np.exp(-t * 7)[:, None]
+
+
+def _xylo(f, t, dur, rng):
+    """Like Serum's Xylo Pluck: a wooden bar, struck."""
+    x = sine(f) * np.exp(-t * 9) + .4 * sine(f * 3.93) * np.exp(-t * 28) + .15 * sine(f * 9.2) * np.exp(-t * 60)
+    return stereo(distort(x, 4))
+
+
+def _soft(f, t, dur, rng):
+    f = f * 2 ** (.12 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - .2) / .2, 0, 1) / 12)
+    return stereo(lowpass(saw(f) + saw(f * 1.005, .3) + sine(f), 1500 + 2500 * np.exp(-t * 6), .1))
+
+
+def _warm(f, t, dur, rng):
+    return lowpass(supersaw(f, rng, 7, .14), 1300 + 500 * np.exp(-t * 2), .05) * np.minimum(1, t / .05)[:, None]
+
+
+def pinch(m, dur, rng, p):
+    """A picked guitar playing the bass notes."""
+    from .recorded import _play
+    return _play(27, [m], dur, .1) + .5 * _play(28, [m + 12], dur, .1)
+
+
+REAL = {"POPS": _voice(_pops), "XYLO": _voice(_xylo), "SOFT": _voice(_soft), "WARM": _voice(_warm), "PINCH": pinch, "GRIT": _voice(_grit), "GUITAR": guitar, "STRINGS": PLAYERS.get("strings"), "PIANO": PLAYERS.get("piano") or RECORDED.get("piano"),
         "EPIANO": RECORDED.get("e_piano"), "SAWS": _voice(_saws), "DIGITAL": _voice(_digital), "OSC3": _voice(_osc3)}
 
 
@@ -176,10 +202,11 @@ def play_part(part, preset, notes, key, step, rng, p):
     if "crush" in part["fx"]:
         x = bitcrush(norm(x), 6, 6)
     x = highpass(x, part["cut"])
-    if "twin" in part["fx"]:                                          # right ear plays the same thing 13 ms late and slightly sharp
+    if {"twin", "wide"} & set(part["fx"]):                                          # right ear plays the same thing 13 ms late and slightly sharp
         late = np.roll(shift(x, 9)[: len(x)], int(.013 * SR), axis=0)
         late = np.vstack([late, np.zeros((max(0, len(x) - len(late)), 2))])
-        x = np.column_stack([x[:, 0] + .4 * late[:, 0], late[:, 1] + .4 * x[:, 1]])
+        near = .4 if "twin" in part["fx"] else 0
+        x = np.column_stack([x[:, 0] + near * late[:, 0], late[:, 1] + near * x[:, 1]])
     if part["pan"]:
         x = x * [min(1, 1 - part["pan"]), min(1, 1 + part["pan"])]
     return level(x, part["level"])
@@ -274,7 +301,7 @@ def render(beat, p, seed):
             for name in sec["halves"][s >= half and size > 64]:
                 x = loop_audio(name, sec["loop"], i % 2 == 1, sec["key"])
                 add(here, x, at(s))
-        here *= (.1 if sec["bass"] else .135) / (np.sqrt(np.mean(here[: at(size)] ** 2)) + 1e-9)          # the melody stays as loud when the drums and bass leave
+        here *= (.1 if sec["bass"] or p["concept"] == "melodic" else .135) / (np.sqrt(np.mean(here[: at(size)] ** 2)) + 1e-9)          # the melody stays as loud when the drums and bass leave
         if sec.get("texture"):
             loop = here[: at(64) + 1]
             tex = level(texture(loop, step, seed + ord(sec["loop"])), .028 * sec["texture"])
@@ -351,5 +378,5 @@ def render(beat, p, seed):
     mix[-int(.5 * SR):] *= np.linspace(1, 0, int(.5 * SR))[:, None]
     if beat.tune:
         mix = shift(mix, beat.tune)
-    out, pushed = clip_master(match_tone(mix), p["loudness"])
+    out, pushed = clip_master(match_tone(mix, target=p.get("tone", TONE)), p["loudness"])
     return out, pushed

@@ -33,6 +33,7 @@ class Loop:
     leap: list = field(default_factory=list)
     drone: list = field(default_factory=list)
     scale: tuple = SCALE
+    custom: dict = field(default_factory=dict)          # part name -> notes, when a style writes its own parts
     bass: dict = field(default_factory=dict)            # name -> [(step, length, midi, slide)]
     drums: dict = field(default_factory=dict)           # name -> [(step, sound, velocity)]
 

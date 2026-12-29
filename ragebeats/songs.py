@@ -47,6 +47,8 @@ def make_parts(p):
 
 
 def clips(lp, late=False):
+    if lp.custom:
+        return lp.custom
     lead = lp.lead2 if late else lp.lead
     up = lambda notes: [(s, ln, m + 12 if m <= 88 else m) for s, ln, m in notes]
     held, thin = lp.voicing(), lp.thin()
@@ -104,6 +106,9 @@ def arrange(p, rng):
 
 
 def compose(p, seed):
+    if p["concept"] == "melodic":
+        from .melodic import compose_melodic
+        return compose_melodic(p, seed)
     rng = np.random.default_rng(seed)
     first, second = CONCEPTS[p["concept"]][:2]
     one = write_loop(p, rng, first)
