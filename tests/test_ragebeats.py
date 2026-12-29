@@ -141,3 +141,41 @@ def test_the_melodic_style_writes_a_new_tune_in_key(seed):
     assert all(28 <= m <= 53 for line in lp.bass.values() for _, _, m, _ in line)
     assert {d for s in b.sections for d in s["drums"] if d} <= set(lp.drums)
     assert max(x[2] for x in lp.lead) - min(x[2] for x in lp.lead) >= 9
+
+
+def test_the_808_plays_in_tune_and_is_loud_enough_above_the_sub():
+    from ragebeats import instruments as ins
+    from ragebeats.dsp import SR, midi_hz
+    p = {"bass_drive": 12, "bass_top": 750, "bass_tail": .6}
+    y = ins.bass808([(0, 1.0, 36, None)], 1.2, p)
+    assert np.isfinite(y).all() and np.abs(y).max() <= 1
+    late = y[int(.2 * SR): int(.9 * SR)]
+    spec, hz = np.abs(np.fft.rfft(late * np.hanning(len(late)))) ** 2, np.fft.rfftfreq(len(late), 1 / SR)
+    assert abs(hz[spec.argmax()] - midi_hz(36)) < 2
+    ratio = 10 * np.log10(spec[hz > 100].sum() / spec[hz <= 100].sum())
+    assert ratio > -9                                    # overtones a laptop can play
+
+
+@pytest.mark.parametrize("k", range(4))
+def test_melodic_808_patterns_leave_the_clap_alone(k):
+    from ragebeats.recipes import MELODIC
+    p = {**learn.random_params(MELODIC, np.random.default_rng(k)), "pattern": k}
+    lp = compose(p, k).loops["A"]
+    for name in ("main", "jump", "verse"):
+        starts = [s % 16 for s, *_ in lp.bass[name]]
+        assert 8 not in starts
+        ends = sorted((s, s + ln) for s, ln, *_ in lp.bass[name])
+        assert all(a[1] <= b[0] + 1e-6 for a, b in zip(ends, ends[1:])), "808 notes overlap"
+    assert len(lp.bass["verse"]) < len(lp.bass["main"])
+
+
+def test_the_verse_has_room_for_a_voice_and_can_be_explained():
+    from ragebeats.explain import explain
+    from ragebeats.recipes import MELODIC
+    p = learn.random_params(MELODIC, np.random.default_rng(3))
+    b = compose(p, 3)
+    verses = [s for s in b.sections if s.get("rap")]
+    assert sum(s["bars"] for s in verses) == 16
+    assert all("pops" not in h and "xylo" not in h for s in verses for h in s["halves"])
+    text = explain("Test", {"artist": "slayr-melodic", "params": p, "seed": 3}, MELODIC)
+    assert "verse" in text and "808" in text and "Melody it kept" in text

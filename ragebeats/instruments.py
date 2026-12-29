@@ -61,9 +61,13 @@ def lead(notes, total, rng, p):
 
 
 def bass808(notes, total, p):
-    """Mono 808 line with slides. notes = [(start_s, dur_s, midi, slide_to or None)]."""
+    """Mono 808 line with slides. notes = [(start_s, dur_s, midi, slide_to or None)].
+
+    Three layers. The sub is what headphones feel. The body is the same note driven until it grows overtones, which is
+    what a laptop or phone can actually play. The knock is the hit at the front that makes it read as a drum.
+    """
     n = int(total * SR)
-    f, amp = np.full(n, 50.0), np.zeros(n)
+    f, amp, bite, knock = np.full(n, 50.0), np.zeros(n), np.zeros(n), np.zeros(n)
     for s, d, m, slide in notes:
         a, b = int(s * SR), min(n, int((s + d) * SR))
         if b <= a:
@@ -71,18 +75,20 @@ def bass808(notes, total, p):
         t = np.arange(b - a) / SR
         semis = np.full(b - a, float(m))
         if slide is not None:
-            semis += (slide - m) * np.clip((t - d * 0.55) / 0.07, 0, 1)
-        semis += 22 * np.exp(-t * 55)                       # pitch knock at the front
+            semis += (slide - m) * np.clip((t - d * 0.5) / 0.09, 0, 1)
+        semis += 20 * np.exp(-t * 90) + 4 * np.exp(-t * 22)              # falls into the note instead of starting on it
         f[a:b] = midi_hz(semis)
-        fade = np.clip((d - t) / 0.012, 0, 1)
-        amp[a:b] = np.minimum(1, t / 0.002) * np.exp(-t / p["bass_tail"]) * fade
+        fade = np.clip((d - t) / 0.02, 0, 1)
+        amp[a:b] = np.minimum(1, t / 0.001) * np.exp(-t / p["bass_tail"]) * fade
+        bite[a:b] = np.exp(-t * 9)
+        knock[a:b] = np.sin(2 * np.pi * np.cumsum(95 + 420 * np.exp(-t * 60)) / SR) * np.exp(-t * 32) * fade
     tone = sine(f) * amp
-    sub = butter_filter(distort(tone, 8), "lowpass", 100)        # solid, mono, always there
-    grit = distort(tone + 0.25 * lowpass(saw(f), 1400) * amp, p["bass_drive"], "tanh")
-    grit = distort(grit + 0.3 * distort(tone, 14, "fold") * amp, p["bass_drive"] * 0.5, "hard")
-    grit = lowpass(highpass(grit, 90), p["bass_top"], 0.1)
-    growl = butter_filter(grit, "bandpass", [180, 900], 1)       # what laptop speakers can play
-    return distort(sub * 1.1 + grit * 0.75 + growl * 0.6, 7, "hard")
+    sub = butter_filter(np.tanh(1.6 * tone), "lowpass", 110)
+    push = 10 ** (p["bass_drive"] / 20)
+    body = np.tanh(push * tone + 0.35 * amp) - np.tanh(0.35 * amp)       # lopsided on purpose: even and odd overtones
+    body = distort(body + 0.12 * saw(f) * amp, p["bass_drive"] * 0.6, "hard")
+    body = lowpass(highpass(body, 85), p["bass_top"] * (0.7 + 2.2 * bite), 0.12)
+    return np.tanh(1.1 * (sub + 0.8 * body + 0.7 * knock))
 
 
 def impact(rng, p):

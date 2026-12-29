@@ -1,4 +1,4 @@
-"""python -m ragebeats make slayr -n 4   |   rate "Name" 7 "notes"   |   list"""
+"""python -m ragebeats make slayr -n 4   |   rate "Name" 7 "notes"   |   explain "Name"   |   list"""
 import argparse
 import os
 import subprocess
@@ -41,6 +41,8 @@ def main():
     sub.add_parser("list")
     one = sub.add_parser("render")
     one.add_argument("name")
+    why = sub.add_parser("explain", help="show every decision behind a beat")
+    why.add_argument("name")
     a = ap.parse_args()
     a.dir.mkdir(parents=True, exist_ok=True)
     book = a.dir / "beats.json"
@@ -55,6 +57,12 @@ def main():
     elif a.cmd == "list":
         for k, b in data["beats"].items():
             print(f'{k:12} {b["artist"]:8} {b["params"]["bpm"]} BPM  score: {b.get("score")}  {b.get("notes", "")}')
+    elif a.cmd == "explain":
+        from .explain import explain
+        if a.name not in data["beats"] or data["beats"][a.name].get("engine") != learn.ENGINE:
+            raise SystemExit("Need the name of a beat made with the current version. See `list`.")
+        entry = data["beats"][a.name]
+        print(explain(a.name, entry, RECIPES[entry["artist"]]))
     elif a.cmd == "render":
         render_file(data["beats"][a.name], a.dir / f"{a.name}.wav")
     else:
@@ -66,6 +74,8 @@ def main():
         for k in range(a.n * a.drafts):
             p, seed = learn.next_params(recipe, past, rng), int(rng.integers(2 ** 31))
             p["concept"] = a.concept or order[k % len(order)]              # neighbours never share a concept, or a tempo
+            if "pattern" in recipe["choices"]:                             # every beat in a batch gets its own 808 rhythm
+                p["pattern"] = (p["pattern"] if k == 0 else data["beats"][made[-1]]["params"]["pattern"] + 1) % len(recipe["choices"]["pattern"])
             lo, hi = recipe["ranges"]["bpm"]
             p["bpm"] = round(lo + (hi - lo) * ((k * 2) % len(order) + rng.random()) / len(order))
             used = [x for b in data["beats"].values() for x in b["params"].get("presets", {}).values()]

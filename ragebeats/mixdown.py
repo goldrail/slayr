@@ -27,6 +27,12 @@ def shift(x, cents):
     return x[i] * (1 - f) + x[i + 1] * f
 
 
+def pocket(x, depth=.5):
+    """Room for a voice: turns down the middle of the stereo image where rapping sits and leaves the sides alone."""
+    mid = x.mean(axis=1)
+    return x - depth * butter_filter(mid, "bandpass", [500, 3500], 1)[:, None]
+
+
 def pitch_hit(x, semis):
     return shift(stereo(x), semis * 100)
 
@@ -302,6 +308,8 @@ def render(beat, p, seed):
                 x = loop_audio(name, sec["loop"], i % 2 == 1, sec["key"])
                 add(here, x, at(s))
         here *= (.1 if sec["bass"] or p["concept"] == "melodic" else .135) / (np.sqrt(np.mean(here[: at(size)] ** 2)) + 1e-9)          # the melody stays as loud when the drums and bass leave
+        if sec.get("rap"):
+            here = pocket(here)
         if sec.get("texture"):
             loop = here[: at(64) + 1]
             tex = level(texture(loop, step, seed + ord(sec["loop"])), .028 * sec["texture"])

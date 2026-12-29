@@ -18,9 +18,9 @@ SLAYR = {
 }
 # The warm side, after "Love Blur": cleaner drums, a rounder 808, tempo right around 150.
 MELODIC = {
-    "ranges": {**SLAYR["ranges"], "bpm": (148, 152), "tune": (-30, 10), "bass_drive": (4, 9), "bass_top": (400, 900), "drum_drive": (3, 6),
-               "drum_pitch": (-1, 1), "crush": (0, .04), "pump": (.2, .4), "space": (.08, .16), "live": (.4, .8), "bass_level": (1.6, 2), "bass_tail": (.9, 1.4)},
-    "choices": {"root": [-3, -2, -1, 0, 1, 2, 3], "concept": ["melodic"], "bounce": [True], "open_at": [14],
-                "tone": [(-1.2, -7.2, -14.0, -16.5, -20.0, -18.5)]},                   # measured from the real drop
+    "ranges": {**SLAYR["ranges"], "bpm": (148, 152), "tune": (-30, 10), "bass_drive": (9, 15), "bass_top": (500, 1000), "drum_drive": (3, 6),
+               "drum_pitch": (-1, 1), "crush": (0, .04), "pump": (.2, .4), "space": (.08, .16), "live": (.4, .8), "bass_level": (1.5, 1.9), "bass_tail": (.45, .8)},
+    "choices": {"root": [-3, -2, -1, 0, 1, 2, 3], "concept": ["melodic"], "bounce": [True], "open_at": [14], "form": ["long", "short"], "pattern": [0, 1, 2, 3],
+                "tone": [(-2.0, -5.8, -11.5, -14.0, -17.5, -17.5)]},                    # less sub and more punch than the real drop, so it still hits on a laptop
 }
 RECIPES = {"slayr": SLAYR, "slayr-melodic": MELODIC}

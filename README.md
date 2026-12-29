@@ -8,6 +8,8 @@ It isn't a prompt sent to somebody else's music generator. Every step, from the 
 
 **Where it's at:** early. The first style is Slayr. It makes finished beats of about a minute and a half, and the sound is still being tuned by ear.
 
+**Want to know how it thinks?** Read [how the AI decides and makes a beat](docs/how-it-works.md). Finished beats are in [`songs/`](songs).
+
 ## How it makes a beat
 
 The method comes from watching Slayr and the producer waera open their own project files on stream. They work in 8 bar blocks, and nearly every block swaps the drums, the 808 or the melody.
@@ -20,7 +22,7 @@ The method comes from watching Slayr and the producer waera open their own proje
 6. **Tone matching.** Slayr's released music was measured for how much bass, middle and treble it carries. Every beat gets one smooth EQ curve that moves it to the same balance.
 7. **Listening back.** It can render extra drafts, compare the finished audio, and throw away the ones that sound too alike.
 
-There is also a warm, clean style, `slayr-melodic`, built and measured against "Love Blur": 150 BPM, piano, pops and xylophone playing one busy tune, one big drop, and a breakbeat ending. The tune is new every time.
+There is also a warm, clean style, `slayr-melodic`, built and measured against "Love Blur": 150 BPM, piano, pops and xylophone playing one busy tune, a hard 808, and a 16 bar verse with room to rap. The tune is new every time.
 
 ## How it learns
 
@@ -45,6 +47,7 @@ So far this has only been run on Linux. Then:
     python -m ragebeats make slayr -n 4
     python -m ragebeats make slayr-melodic -n 3
     python -m ragebeats rate "Halo" 7 "808 is hard, lead is too loud"
+    python -m ragebeats explain "Halo"        # every decision behind that beat
     python -m ragebeats list
 
 Beats are saved as WAV files in `beats/`. Run the tests with `python -m pytest`.
@@ -65,6 +68,9 @@ Beats are saved as WAV files in `beats/`. Run the tests with `python -m pytest`.
 | `tools/audition.py` | Measures every preset |
 | `ragebeats/listen.py` | Compares finished beats and drops lookalikes |
 | `ragebeats/learn.py` | Turns scores into the next batch |
+| `ragebeats/explain.py` | Prints what the AI decided for a beat |
+| `docs/how-it-works.md` | The whole process, step by step |
+| `songs/` | A few finished beats |
 | `docs/feedback.md` | What each round got wrong and what changed |
 
 ## Next

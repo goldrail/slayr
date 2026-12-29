@@ -3,7 +3,7 @@ import json
 import numpy as np
 
 
-ENGINE = 9                                          # raise this when settings change meaning
+ENGINE = 10                                         # raise this when settings change meaning
 
 
 def random_params(recipe, rng):

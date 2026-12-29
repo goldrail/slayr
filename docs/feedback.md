@@ -13,7 +13,8 @@ What each round got wrong, and what changed because of it.
 | 7 | Reaper, Nova, Quartz, Tempest, Marrow | Quartz's intro is not bad, but there's no solid melody and the drop is corny. Use the same sounds Slayr uses | One repeating hook picked from 1,500 drafts, Slayr's on-screen sound setup, chants, glass, crashes and club drums removed from the drop, tone matched to real instrumentals |
 | 8 | Nimbus, Shiver, Hex, Eclipse, Sable | Eclipse is nice but its main part feels slow. All sound corny and plain, not like something Slayr would rap over. The melody should be clear from the very start. Study the producers | Hook from the first second, melodies that keep moving, chopped chords, texture loops, clashing plucks, wider mix, harder pumping, a verse with room to rap, faster drums |
 | 9 | Eclipse 2, Talon, Mirage, Cinder, Comet | All too cringe and corny. Use the presets Slayr uses, and try recreating "Love Blur" | A second style, `slayr-melodic`, built and measured against "Love Blur" |
-| 10 | Riot, Rogue, Blitz | Waiting for scores | |
+| 10 | Riot, Rogue, Blitz | Riot is all right and the buildup is fine, but the drop is horrible. Better 808s. None are rappable | New 808 with a knock and overtones, four 808 rhythms with slides, louder drums, a 16 bar verse with the lead out of the way |
+| 11 | Riot 2, Dagger, Glacier | Waiting for scores | |
 
 ## Producers
 
@@ -52,6 +53,10 @@ Slayr and waera, 150 BPM. Sound names come from a [fan remake breakdown](https:/
 | Vocal sample | not used |
 
 Measured from the [instrumental](https://www.youtube.com/watch?v=a_AmxGIBrp0): the drop is about 14 to 16 dB louder than the intro, the melody is almost fully stereo, something hits on every beat, the 808 is long and steady, and a breakbeat carries the last 50 seconds. Hits per second in the drop, low band to high: 1.3, 1.4, 3.2, 2.6, 3.2, 5.5. Our first test: 2.1, 2.2, 2.8, 3.1, 3.1, 4.2.
+
+## Why Riot's drop fell flat
+
+Almost everything the drop added was below 90 Hz, which laptop speakers barely play. Above 250 Hz it was only about 2 dB louder than the intro. In Riot 2 it's 4 to 5 dB louder, and the 808 has overtones you can hear on small speakers. This moves away from the measured balance of "Love Blur" on purpose.
 
 ## Where the Slayr rules come from
 

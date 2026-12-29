@@ -41,6 +41,33 @@ def write_tune(rng, tries=4000):
     return best[1]
 
 
+# Where the 808 hits over two bars: (step, length, move). Step 8 of each bar stays empty so the clap lands alone.
+# "up" slides an octave, "next" slides into the following chord, a number shifts the note.
+PATTERNS = [
+    ([(0, 2.8, 0), (3, 4.4, 0), (10, 2.6, 0), (13, 2.6, "next")], [(0, 5.6, 0), (6, 1.8, 0), (11, 1.8, 0), (13, 2.8, "up")]),
+    ([(0, 5.5, 0), (6, 1.8, 0), (10, 5.4, 0)], [(0, 2.8, 0), (3, 2.6, 0), (6, 1.8, 0), (10, 2.8, 0), (14, 1.8, "next")]),
+    ([(0, 3.6, 0), (4, 3.4, 0), (11, 4.6, 0)], [(0, 1.8, 0), (2, 5, 0), (10, 1.8, 0), (12, 3.6, "up")]),
+    ([(0, 6.6, 0), (10, 1.6, 0), (12, 3.6, "next")], [(0, 2.8, 0), (3, 4.4, 0), (11, 1.8, 0), (13, 1.3, 0), (14.5, 1.4, 12)]),
+]
+
+
+def write_808(low, k):
+    """`main` for the first drop, `jump` is a second pattern so the next hook hits differently, `verse` leaves the most room."""
+    def line(pattern, keep=lambda s: True):
+        out = []
+        for i, m in enumerate(low):
+            for s, ln, move in pattern[i % 2]:
+                if keep(s):
+                    up = m + 12
+                    slide = {"up": up, "next": low[(i + 1) % 4]}.get(move)
+                    note = m + move if isinstance(move, int) else m
+                    out.append((16 * i + s, ln, note, slide))
+        return out
+    main = PATTERNS[k % len(PATTERNS)]
+    verse = line(main, lambda s: s in (0, 3, 6, 10, 11))
+    return {"main": line(main), "jump": line(PATTERNS[(k + 1) % len(PATTERNS)]), "verse": verse, "sub": [(16 * i, 13, m, None) for i, m in enumerate(low)]}
+
+
 def write_loops(p, rng):
     lp = Loop(44 + p["root"], "melodic", [(16 * i, 16, d) for i, d in enumerate(ROW)], scale=MAJOR)
     tune = write_tune(rng)
@@ -60,12 +87,9 @@ def write_loops(p, rng):
     lp.custom = {"pops": line + comp, "keys": comp, "piano": comp + line, "xylo": line + [x for x in comp if x[0] % 4 == 0], "counter": fall,
                  "held": held, "strings": [(s, ln, m) for s, ln, m in held if m > 50] + [(16 * i, 15.8, lp.note(seat(d) + 9, 2)) for i, d in enumerate(ROW)],
                  "warm": held, "sing": top, "pinch": pinch}
-    walk = []
-    for i, m in enumerate(low):
-        nxt = low[(i + 1) % 4]
-        walk += [(16 * i, 5.8, m, None), (16 * i + 6, 1.8, m, None), (16 * i + 8, 5.8 if i == 3 else 7.8, m, nxt if i % 2 else None)]
-    lp.bass = {"main": walk, "sub": [(16 * i, 13, m, None) for i, m in enumerate(low)],
-               "jump": [(16 * i + s, ln, m + o, None) for i, m in enumerate(low) for s, ln, o in ((0, 5.4, 0), (6, 3.4, 0), (10, 5, 12 if m <= 36 else 0))]}
+    lp.custom["chops"] = [x for x in comp if x[0] % 16 in (0, 6, 12)]                       # verse: just enough chord to rap over
+    lp.custom["answer"] = [x for x in line if 26 <= x[0] < 32 or x[0] >= 56]                # and the tune only fills the gaps between lines
+    lp.bass = write_808(low, p.get("pattern", 0))
     bars = range(0, STEPS, 16)
     clap = [(b + 8, k, v) for b in bars for k, v in (("clap", 1), ("snare", .5))]
     eighth = [(s, "hat", .8 if s % 4 == 0 else .55) for s in range(0, STEPS, 2)]
@@ -74,8 +98,15 @@ def write_loops(p, rng):
     four = [(s, "kick", .9) for s in range(0, STEPS, 4)]
     broken = [(b + s, k, v) for b in bars for s, k, v in ((0, "rkick", 1), (4, "rsnare", 1), (6, "rkick", .8), (7, "rsnare", .3), (9, "rsnare", .35), (10, "rkick", .9),
                                                              (12, "rsnare", 1), (14, "rkick", .7), (15, "rsnare", .4))] + [(s, "ropen" if s % 16 == 14 else "hat", .7) for s in range(0, STEPS, 2)]
-    kick = [(s, "kick", .8) for s, *_ in walk if s % 16 != 6]
-    lp.drums = {"trap": kick + clap + eighth + roll, "full": kick + clap + eighth + opens + roll, "four": four + clap + opens,
+    clap = [(b + 8, k, v) for b in bars for k, v in (("clap", 1.15), ("snare", .7))]
+    hats = [(b + s, "hat", .85 if s % 4 == 0 else .55) for b in bars for s in range(0, 16, 2)]
+    rolls = [(16 * i + s + k * g, "hat", .4 + .1 * k) for i, s, n, g in ((0, 14, 4, .5), (1, 6, 3, 2 / 3), (2, 10, 4, .5), (3, 4, 6, 1 / 3), (3, 12, 6, 2 / 3)) for k in range(n)]
+    kick = [(s, "kick", 1) for s, *_ in lp.bass["main"]]
+    kick2 = [(s, "kick", 1) for s, *_ in lp.bass["jump"]]
+    light = [(s, "kick", .9) for s, *_ in lp.bass["verse"]]
+    lift = [(b + 14, "open", .8) for b in bars] + [(b + 6, "open", .5) for b in (16, 48)]
+    lp.drums = {"trap": kick + clap + hats + rolls, "full": kick + clap + hats + rolls + lift, "full 2": kick2 + clap + hats + rolls + lift,
+                "verse": light + clap + hats, "verse 2": light + clap + hats + rolls, "four": four + clap + opens,
                 "break": broken, "break and clap": broken + clap + opens, "ticks": opens, "eighths": eighth}
     return lp
 
@@ -90,21 +121,20 @@ def compose_melodic(p, seed):
     }
     stack = "pops piano xylo keys"
     calm = "held strings warm"
-    # same order as the real one: long clean intro, held chords, one big drop, kicks, calm again, then the breakbeat ending
+    parts["chops"], parts["answer"] = part("PIANO", .8, ["wide"], cut=140), part("XYLO", .6, ["delay", "wide"], cut=300)
+    hook, verse = f"{stack} strings", "chops warm"
+    first = [section("intro", 8, stack, gain=.7), section("lift", 8, f"{stack} counter", drums=(None, "ticks"), gain=.72)]
+    # laid out like a song somebody raps on: hook, long verse, hook, bridge, last hook
     sections = [
-        section("intro", 8, stack, gain=.85),
-        section("lift", 8, f"{stack} counter", drums=(None, "ticks"), gain=.9),
-        section("breakdown", 8, f"{calm} sing", drums=("ticks", "break"), gain=1.0, tension=True, hush=4),
-        section("drop", 8, stack, f"{stack} counter", bass="main", drums=("trap", "full"), gain=1.0, hit=True),
-        section("climax", 8, f"{stack} counter strings", bass="main", drums=("full",), gain=1.0, hit=True),
-        section("pocket", 4, f"{stack} counter", drums=("ticks",), gain=.9, hush=4),
-        section("climax 2", 4, f"{stack} counter strings", bass="jump", drums=("full",), gain=1.0, hit=True),
-        section("kicks", 8, stack, drums=("four",), gain=.9),
-        section("calm", 8, f"{calm} xylo pinch", gain=.9),
-        section("calm 808", 8, f"{calm} xylo pinch sing", bass="sub", drums=("eighths",), gain=.9),
-        section("break", 8, f"{calm} xylo pinch", f"{calm} xylo pinch counter", drums=("break",), gain=1.0),
-        section("break 2", 8, f"{calm} xylo pinch counter sing", drums=("break and clap",), gain=1.0),
-        section("outro", 4, "held strings xylo", gain=.8, ends=True),
+        *(first if p.get("form", "long") == "long" else first[:1]),
+        section("breakdown", 8, f"{calm} sing", drums=("ticks", "break"), gain=.75, tension=True, hush=4),
+        section("hook", 8, stack, hook, bass="main", drums=("trap", "full"), gain=1.0, hit=True),
+        section("verse", 8, verse, f"{verse} answer", bass="verse", drums=("verse", "verse 2"), gain=.92, rap=True),
+        section("verse 2", 8, f"{verse} answer", f"{verse} answer held", bass="main", drums=("verse 2", "trap"), gain=.94, rap=True, hush=4),
+        section("hook 2", 8, hook, f"{hook} counter", bass="jump", drums=("full 2",), gain=1.0, hit=True),
+        section("bridge", 8, f"{calm} xylo pinch", f"{calm} xylo pinch counter", drums=("break", "break and clap"), gain=.85, tension=True, hush=6),
+        section("last hook", 8, f"{hook} counter", f"{hook} counter sing", bass="main", drums=("full",), gain=1.0, hit=True),
+        section("outro", 4, "held strings xylo", gain=.7, ends=True),
     ]
     used = {x for s in sections for h in s["halves"] for x in h}
     return Beat(p["bpm"], p["tune"], {"A": lp}, {k: v for k, v in parts.items() if k in used}, sections)
