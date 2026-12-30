@@ -14,7 +14,8 @@ What each round got wrong, and what changed because of it.
 | 8 | Nimbus, Shiver, Hex, Eclipse, Sable | Eclipse is nice but its main part feels slow. All sound corny and plain, not like something Slayr would rap over. The melody should be clear from the very start. Study the producers | Hook from the first second, melodies that keep moving, chopped chords, texture loops, clashing plucks, wider mix, harder pumping, a verse with room to rap, faster drums |
 | 9 | Eclipse 2, Talon, Mirage, Cinder, Comet | All too cringe and corny. Use the presets Slayr uses, and try recreating "Love Blur" | A second style, `slayr-melodic`, built and measured against "Love Blur" |
 | 10 | Riot, Rogue, Blitz | Riot is all right and the buildup is fine, but the drop is horrible. Better 808s. None are rappable | New 808 with a knock and overtones, four 808 rhythms with slides, louder drums, a 16 bar verse with the lead out of the way |
-| 11 | Riot 2, Dagger, Glacier | Waiting for scores | |
+| 11 | Riot 2, Dagger, Glacier | They all sound the same. Learn more about how Slayr's beats are made | They did share the same chords, instruments and layout. Replaced with five blueprints from five different songs |
+| 12 | Ratchet, Halo, Magnet, Turbo, Sleet | Waiting for scores | |
 
 ## Producers
 
@@ -53,6 +54,22 @@ Slayr and waera, 150 BPM. Sound names come from a [fan remake breakdown](https:/
 | Vocal sample | not used |
 
 Measured from the [instrumental](https://www.youtube.com/watch?v=a_AmxGIBrp0): the drop is about 14 to 16 dB louder than the intro, the melody is almost fully stereo, something hits on every beat, the 808 is long and steady, and a breakbeat carries the last 50 seconds. Hits per second in the drop, low band to high: 1.3, 1.4, 3.2, 2.6, 3.2, 5.5. Our first test: 2.1, 2.2, 2.8, 3.1, 3.1, 4.2.
+
+## Five songs, measured
+
+From instrumentals playing on YouTube. Tempos are close, not exact. Two were also checked against remake videos that show the notes: ["Never Go Down"](https://www.youtube.com/watch?v=VKw6eVKfUiQ) and ["Flashout Freestyle"](https://www.youtube.com/watch?v=Q34wp0mSFiw).
+
+| Song | BPM | When the beat lands | 808 | How it moves |
+|---|---|---|---|---|
+| [Never Go Down](https://www.youtube.com/watch?v=t06OVfKgCiY) | 143 | 13 seconds | One note | Stays on for about 80 seconds straight |
+| [Flashout Freestyle](https://www.youtube.com/watch?v=YcK4FVQIkXA) | 155 | Right away | One note | Cuts to 12 seconds of metal at 0:37 and 1:51, then comes back |
+| [Sloppy Joe](https://www.youtube.com/watch?v=XfqQvLge2XQ) | 144 | Right away | Follows the stabs | Drops out around 0:40 and 1:20 (first 104 seconds measured) |
+| [Brain Fog](https://www.youtube.com/watch?v=NDHnEF1XtxI) | 145 | About 40 seconds | Long and held | Three different beats, then a quiet ending |
+| [Holding](https://www.youtube.com/watch?v=HWECfqx_4mw) | 150 | 13 seconds | One note | In and out: on, off, on, off, on, off |
+
+Our earlier beats did the opposite: intros up to 38 seconds, a new chord every bar, an 808 that moved with it, and the same order every time.
+
+How different our beats sound from each other, by the code's own measure (`listen.py`, higher is more different): round 11 averaged 0.78, round 12 averages 2.19.
 
 ## Why Riot's drop fell flat
 

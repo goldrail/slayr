@@ -185,7 +185,23 @@ def pinch(m, dur, rng, p):
     return _play(27, [m], dur, .1) + .5 * _play(28, [m + 12], dur, .1)
 
 
-REAL = {"POPS": _voice(_pops), "XYLO": _voice(_xylo), "SOFT": _voice(_soft), "WARM": _voice(_warm), "PINCH": pinch, "GRIT": _voice(_grit), "GUITAR": guitar, "STRINGS": PLAYERS.get("strings"), "PIANO": PLAYERS.get("piano") or RECORDED.get("piano"),
+def _thumb(f, t, dur, rng):
+    """Like Zenology's New Thumb: a plucked synth bass played as a melody."""
+    return stereo(distort(lowpass(saw(f) + .7 * sine(f / 2) + .3 * saw(f * 1.003, .5), 500 + 4200 * np.exp(-t * 14), .3) * np.exp(-t * 3), 7))
+
+
+def _plink(f, t, dur, rng):
+    """A short glassy key with a slightly wrong overtone, for riffs that should sound odd."""
+    return stereo(distort(sine(f + f * 1.8 * np.exp(-t * 18) * np.sin(2 * np.pi * np.cumsum(f * 1.41) / SR)) * np.exp(-t * 6), 5))
+
+
+def mute(m, dur, rng, p):
+    """Palm-muted guitar chug."""
+    from .recorded import _play
+    return lowpass(distort(_play(28, [m, m + 7], dur, .04) * np.array([1, 1]), 20, "tanh"), 3800, .1)
+
+
+REAL = {"THUMB": _voice(_thumb), "PLINK": _voice(_plink), "MUTE": mute, "GUITARLEAD": guitar_lead, "POPS": _voice(_pops), "XYLO": _voice(_xylo), "SOFT": _voice(_soft), "WARM": _voice(_warm), "PINCH": pinch, "GRIT": _voice(_grit), "GUITAR": guitar, "STRINGS": PLAYERS.get("strings"), "PIANO": PLAYERS.get("piano") or RECORDED.get("piano"),
         "EPIANO": RECORDED.get("e_piano"), "SAWS": _voice(_saws), "DIGITAL": _voice(_digital), "OSC3": _voice(_osc3)}
 
 
@@ -307,7 +323,7 @@ def render(beat, p, seed):
             for name in sec["halves"][s >= half and size > 64]:
                 x = loop_audio(name, sec["loop"], i % 2 == 1, sec["key"])
                 add(here, x, at(s))
-        here *= (.1 if sec["bass"] or p["concept"] == "melodic" else .135) / (np.sqrt(np.mean(here[: at(size)] ** 2)) + 1e-9)          # the melody stays as loud when the drums and bass leave
+        here *= (.1 if sec["bass"] or p.get("tone") else .135) * sec.get("push", 1) / (np.sqrt(np.mean(here[: at(size)] ** 2)) + 1e-9)          # the melody stays as loud when the drums and bass leave
         if sec.get("rap"):
             here = pocket(here)
         if sec.get("texture"):
@@ -346,7 +362,7 @@ def render(beat, p, seed):
         for s, name, v in hits:
             x = kit[name][int(rng.integers(len(kit[name])))]
             add(drums, norm(x), at(t0 + s), v * LOUD[name])
-            if "kick" in name:
+            if name == "kick" or name == "rkick" and s % 4 == 0 and v >= .8:      # double kicks would pump the guitars away
                 kicks.append(at(t0 + s))
         if sec.get("hit"):
             add(extras, ins.impact(rng, p), at(t0), .16)

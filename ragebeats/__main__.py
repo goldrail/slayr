@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from . import learn
-from .recipes import RECIPES
+from .recipes import RECIPES, concepts, recipe_for
 from .songs import compose
 
 NAMES = ("Halo Vandal Mercy Cinder Reaper Vertigo Sable Ratchet Nimbus Fang Mirage Turbo Cobalt Wraith Venom Prism Havoc Zephyr Onyx "
@@ -62,22 +62,25 @@ def main():
         if a.name not in data["beats"] or data["beats"][a.name].get("engine") != learn.ENGINE:
             raise SystemExit("Need the name of a beat made with the current version. See `list`.")
         entry = data["beats"][a.name]
-        print(explain(a.name, entry, RECIPES[entry["artist"]]))
+        print(explain(a.name, entry, recipe_for(entry["artist"], entry["params"]["concept"])))
     elif a.cmd == "render":
         render_file(data["beats"][a.name], a.dir / f"{a.name}.wav")
     else:
         from .mixdown import pick_presets
         rng = np.random.default_rng(a.seed)
-        recipe = RECIPES[a.artist]
         past, made = learn.history(data, a.artist), []
-        order = [str(x) for x in rng.permutation(recipe["choices"]["concept"])]
+        order = [str(x) for x in rng.permutation(concepts(a.artist))]
         for k in range(a.n * a.drafts):
-            p, seed = learn.next_params(recipe, past, rng), int(rng.integers(2 ** 31))
-            p["concept"] = a.concept or order[k % len(order)]              # neighbours never share a concept, or a tempo
+            kind = a.concept or order[k % len(order)]
+            recipe = recipe_for(a.artist, kind)
+            mine = [x for x in past if x[0]["concept"] == kind] if "concepts" in RECIPES[a.artist] else past
+            p, seed = learn.next_params(recipe, mine, rng), int(rng.integers(2 ** 31))
+            p["concept"] = kind              # neighbours never share a concept, or a tempo
             if "pattern" in recipe["choices"]:                             # every beat in a batch gets its own 808 rhythm
                 p["pattern"] = (p["pattern"] if k == 0 else data["beats"][made[-1]]["params"]["pattern"] + 1) % len(recipe["choices"]["pattern"])
             lo, hi = recipe["ranges"]["bpm"]
-            p["bpm"] = round(lo + (hi - lo) * ((k * 2) % len(order) + rng.random()) / len(order))
+            if "concepts" not in RECIPES[a.artist]:
+                p["bpm"] = round(lo + (hi - lo) * ((k * 2) % len(order) + rng.random()) / len(order))
             used = [x for b in data["beats"].values() for x in b["params"].get("presets", {}).values()]
             p["presets"] = pick_presets(compose(p, seed), used, rng)
             free = [x for x in NAMES if x not in data["beats"]]

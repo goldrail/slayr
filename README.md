@@ -12,21 +12,25 @@ It isn't a prompt sent to somebody else's music generator. Every step, from the 
 
 ## How it makes a beat
 
-The method comes from watching Slayr and the producer waera open their own project files on stream. They work in 8 bar blocks, and nearly every block swaps the drums, the 808 or the melody.
+Slayr songs don't share one formula, so this doesn't use one. It has five blueprints, each worked out from a different real song. They have their own tempo, riff, sounds, 808, drums and layout.
 
-1. **Chords.** Two different loops per beat, in minor or a darker scale with a half step above home. A piano holds the chords while the synths play them chopped, with holes for bounce.
-2. **The hook.** One two bar melody that plays from the first second. Some keep moving in eighth notes the whole time, others leave gaps. The code drafts 1,500, scores each on how singable it is, and keeps the best. It repeats, and only the last ending changes.
-3. **Song.** Five kinds: guitar, waera, texture, piano and stab. Each decides who plays the chords, who plays the hook, and the order of the song. Every 8 bar block mutes, adds or swaps something, and most have a verse where the lead steps back so there's room to rap. Tempo stays put, between 156 and 172 BPM.
-4. **Buildup and drop.** Eight bars where the snare roll speeds up, the loop gets chopped shorter and the pitch climbs, then half a bar of silence before everything lands.
-5. **Layers.** Modelled on beats in the style of M8I and waera: a gritty bass drone, clashing plucks, a fast line that jumps octaves, five snares in odd places, and texture loops made by shuffling, reversing and crushing the beat itself. Most synths are played twice, once per ear, for width. It plays the Surge XT synth next to recorded piano, guitar, strings and drums. Recent presets aren't reused.
-6. **Tone matching.** Slayr's released music was measured for how much bass, middle and treble it carries. Every beat gets one smooth EQ curve that moves it to the same balance.
-7. **Listening back.** It can render extra drafts, compare the finished audio, and throw away the ones that sound too alike.
+| Kind | Worked out from | What it does |
+|---|---|---|
+| `pulse` | "Never Go Down" | One note hammered in a rhythm, a plucked sequence, a huge octave stab, claps twice a bar |
+| `metal` | "Flashout Freestyle" | An odd plinking riff over the 808 from the first second, then real guitars and double kicks take over |
+| `bounce` | "Sloppy Joe" | Tall chord stabs with a hole in the rhythm and a lead you can sing |
+| `three` | "Brain Fog" | Three beats in one: driving synth bass, dark trap, club ending |
+| `sing` | "Holding" | One soft guitar line that never stops, dropping in and out over a hard 808 |
 
-There is also a warm, clean style, `slayr-melodic`, built and measured against "Love Blur": 150 BPM, piano, pops and xylophone playing one busy tune, a hard 808, and a 16 bar verse with room to rap. The tune is new every time.
+What they share: the 808 stays on one note or close to it, the chords barely move, the beat arrives within 14 seconds, and there are at least 16 bars with room to rap. Every riff is written from scratch, and nothing from the real songs is copied.
+
+After writing the song it plays every part, mixes it, matches the balance of bass and treble to the song the blueprint came from (with a bit more punch for small speakers), and can throw away drafts that sound alike.
+
+Two older styles are still here: `slayr-dense` (many layers) and `slayr-melodic` (after "Love Blur").
 
 ## How it learns
 
-Every beat is saved with its settings, its random seed and its score in `beats/beats.json`. Settings from high-scoring beats get mixed together and nudged, with smaller nudges as scores go up. Only beats made with the current method count, because older settings meant something else. About one in five beats is a wild card, so it keeps trying new things.
+Every beat is saved with its settings, its random seed and its score in `beats/beats.json`. Settings from high-scoring beats get mixed together and nudged, with smaller nudges as scores go up. Each kind of song learns only from its own scores. Only beats made with the current method count, because older settings meant something else. About one in five beats is a wild card, so it keeps trying new things.
 
 This is a search guided by ratings, not a neural network. Written notes are saved, but only number scores change the next batch automatically.
 
@@ -44,8 +48,8 @@ Install [Surge XT](https://surge-synthesizer.github.io/), then point the code at
 
 So far this has only been run on Linux. Then:
 
-    python -m ragebeats make slayr -n 4
-    python -m ragebeats make slayr-melodic -n 3
+    python -m ragebeats make slayr -n 5                  # one of each kind
+    python -m ragebeats make slayr -n 3 --concept metal   # three of one kind
     python -m ragebeats rate "Halo" 7 "808 is hard, lead is too loud"
     python -m ragebeats explain "Halo"        # every decision behind that beat
     python -m ragebeats list
@@ -57,6 +61,7 @@ Beats are saved as WAV files in `beats/`. Run the tests with `python -m pytest`.
 | Path | What it does |
 |---|---|
 | `ragebeats/recipes.py` | The range of settings for each artist |
+| `ragebeats/blueprints.py` | The five kinds of song |
 | `ragebeats/loop.py` | Writes the chords, melodies, 808 lines and drum patterns |
 | `ragebeats/songs.py` | Five concepts that turn the loops into a song |
 | `ragebeats/melodic.py` | The warm style |

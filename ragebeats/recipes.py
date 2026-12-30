@@ -23,4 +23,37 @@ MELODIC = {
     "choices": {"root": [-3, -2, -1, 0, 1, 2, 3], "concept": ["melodic"], "bounce": [True], "open_at": [14], "form": ["long", "short"], "pattern": [0, 1, 2, 3],
                 "tone": [(-2.0, -5.8, -11.5, -14.0, -17.5, -17.5)]},                    # less sub and more punch than the real drop, so it still hits on a laptop
 }
-RECIPES = {"slayr": SLAYR, "slayr-melodic": MELODIC}
+# Five song blueprints (blueprints.py). Each has its own tempo, 808, drums and tone, and learns only from its own scores.
+# `tone` starts from the real song and keeps a little more punch above the sub, so it still hits on a laptop.
+SHARED = {**SLAYR["ranges"], "crush": (0, .1), "loudness": (-9, -8)}
+
+
+def _song(tone, modes=("minor",), **ranges):
+    return {"ranges": {**SHARED, **ranges}, "choices": {"root": [-4, -3, -2, -1, 0, 1, 2, 3], "mode": list(modes), "tone": [tone]}}
+
+
+SONGS = {"concepts": {
+    "pulse": _song((-1.8, -8, -12, -14, -14.5, -13.5), ("minor", "phrygian"), bpm=(141, 146), bass_drive=(8, 12), bass_top=(400, 700), bass_tail=(.9, 1.4),
+                   bass_level=(1.3, 1.6), drum_level=(1, 1.15), live=(.1, .3), hat_pitch=(1, 4), pump=(.3, .5), space=(.03, .06)),
+    "metal": _song((-1.8, -7, -11.5, -13, -14.5, -17.5), bpm=(152, 158), bass_drive=(15, 20), bass_top=(700, 1300), bass_tail=(.6, .9),
+                   bass_level=(1.3, 1.7), drum_level=(1, 1.15), live=(.6, .9), drum_pitch=(-3, -1), pump=(.2, .4), space=(.04, .08)),
+    "bounce": _song((-2, -6, -12, -14.5, -17, -16.5), ("minor", "dorian"), bpm=(143, 148), bass_drive=(10, 14), bass_top=(500, 900), bass_tail=(.35, .55),
+                    bass_level=(1.2, 1.5), live=(.2, .5), pump=(.4, .6), space=(.05, .1)),
+    "three": _song((-1.6, -7, -12, -13.5, -16, -17), bpm=(144, 150), bass_drive=(9, 14), bass_top=(450, 800), bass_tail=(1.1, 1.6),
+                   bass_level=(1.2, 1.5), live=(.1, .4), drum_pitch=(0, 3), pump=(.6, .8), space=(.08, .14)),
+    "sing": _song((-2, -6.5, -11.5, -15, -19, -20), ("phrygian", "minor", "dorian"), bpm=(148, 153), bass_drive=(10, 14), bass_top=(500, 900), bass_tail=(.5, .8),
+                  bass_level=(1.4, 1.7), live=(.4, .7), pump=(.2, .4), space=(.08, .15)),
+}}
+
+
+def recipe_for(artist, concept):
+    recipe = RECIPES[artist]
+    return recipe["concepts"][concept] if "concepts" in recipe else recipe
+
+
+def concepts(artist):
+    recipe = RECIPES[artist]
+    return list(recipe["concepts"]) if "concepts" in recipe else recipe["choices"]["concept"]
+
+
+RECIPES = {"slayr": SONGS, "slayr-dense": SLAYR, "slayr-melodic": MELODIC}

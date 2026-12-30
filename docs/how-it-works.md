@@ -2,11 +2,15 @@
 
 Everything below is code in `ragebeats/`. No other AI makes the music. To see every choice behind one beat, run:
 
-    python -m ragebeats explain "Riot 2"
+    python -m ragebeats explain "Halo"
 
 ## The short version
 
     your scores > settings > chords > melody > 808 and drums > song layout > sounds > mix > finished beat > your score
+
+## 0. It picks a kind of song: [`blueprints.py`](../ragebeats/blueprints.py)
+
+There are five kinds, each worked out from a different Slayr song, and a batch uses a different one for every beat. The kind decides the riff, the sounds, the drums, the 808 rhythm and the order of the song. The steps below are the parts they all go through. Steps 2 to 4 describe the older `slayr-melodic` style where they name `melodic.py`; the five kinds do the same jobs inside `blueprints.py`.
 
 ## 1. It picks settings: [`learn.py`](../ragebeats/learn.py) and [`recipes.py`](../ragebeats/recipes.py)
 
@@ -14,6 +18,7 @@ Everything below is code in `ragebeats/`. No other AI makes the music. To see ev
 
 - With no scores yet, it picks at random.
 - With scores, it chooses two beats that scored 3 or higher, favouring the best ones, mixes their settings and nudges the result. Higher scores mean smaller nudges.
+- Each kind of song only learns from its own scores.
 - One time in five it ignores the scores and tries something random, so it doesn't get stuck.
 
 Only number scores do this automatically. Written notes become code changes, logged in [feedback.md](feedback.md).

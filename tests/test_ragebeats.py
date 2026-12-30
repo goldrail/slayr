@@ -179,3 +179,43 @@ def test_the_verse_has_room_for_a_voice_and_can_be_explained():
     assert all("pops" not in h and "xylo" not in h for s in verses for h in s["halves"])
     text = explain("Test", {"artist": "slayr-melodic", "params": p, "seed": 3}, MELODIC)
     assert "verse" in text and "808" in text and "Melody it kept" in text
+
+
+@pytest.mark.parametrize("kind", ["pulse", "metal", "bounce", "three", "sing"])
+def test_blueprints_are_playable_and_get_going_fast(kind):
+    from ragebeats.recipes import recipe_for
+    for seed in range(12):
+        p = {**learn.random_params(recipe_for("slayr", kind), np.random.default_rng(seed)), "concept": kind}
+        b = compose(p, seed)
+        start = 0
+        for sec in b.sections:
+            lp = b.loops[sec["loop"]]
+            for name in {x for h in sec["halves"] for x in h}:
+                assert lp.custom[name] and all(0 <= s < 64 and ln > 0 and 28 <= m <= 110 for s, ln, m in lp.custom[name]), name
+            assert all(d is None or d in lp.drums for d in sec["drums"])
+            assert sec["bass"] is None or sec["bass"] in lp.bass
+        for sec in b.sections:                            # the 808 arrives within 14 seconds, like the real songs
+            if sec["bass"]:
+                break
+            start += sec["bars"] * 240 / b.bpm
+        assert start < 14
+        assert sum(s["bars"] for s in b.sections if s.get("rap")) >= 16
+        for lp in b.loops.values():
+            for line in lp.bass.values():
+                spans = sorted((s, s + ln) for s, ln, *_ in line)
+                assert all(x[1] <= y[0] + .01 for x, y in zip(spans, spans[1:]))
+
+
+def test_blueprints_share_nothing():
+    from ragebeats.recipes import SONGS, recipe_for
+    beats = []
+    for kind in SONGS["concepts"]:
+        p = {**learn.random_params(recipe_for("slayr", kind), np.random.default_rng(1)), "concept": kind}
+        beats.append(compose(p, 1))
+    layouts = [tuple((s["bars"], bool(s["bass"])) for s in b.sections) for b in beats]
+    sounds = [frozenset(x["role"] for x in b.parts.values()) for b in beats]
+    drums = [tuple(sorted(next(iter(b.loops.values())).drums.items(), key=str)[0][1]) for b in beats]
+    assert len(set(layouts)) == len(set(sounds)) == len(set(map(str, drums))) == len(beats)
+    for i, a in enumerate(sounds):
+        for c in sounds[i + 1:]:
+            assert len(a & c) <= len(a | c) * .45
