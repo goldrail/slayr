@@ -71,6 +71,12 @@ Our earlier beats did the opposite: intros up to 38 seconds, a new chord every b
 
 How different our beats sound from each other, by the code's own measure (`listen.py`, higher is more different): round 11 averaged 0.78, round 12 averages 2.19.
 
+## What the best scored beat had that later ones lost
+
+Vandal got a 6, the highest score so far. Next to the later beats it was about 2 dB louder, it had 3 to 9 dB more energy between 250 and 800 Hz, its 808 was driven roughly twice as hard, and its textures were squelched and crushed. After round 7 the mixes were cleaned up to match released songs, and the notes turned to "plain" and "corny". One score is thin evidence, so this is a bet, not a fact.
+
+Round 13 (`dirty.py`) goes back to Vandal's settings and tone. It adds what Vandal was missing: a hook from the first second that is always the loudest synth, a buildup, and five separate layouts. By `listen.py`'s measure the five differ by 1.67 on average, less than round 12 (2.19) and more than round 11 (0.78), because they share the same dirt.
+
 ## Why Riot's drop fell flat
 
 Almost everything the drop added was below 90 Hz, which laptop speakers barely play. Above 250 Hz it was only about 2 dB louder than the intro. In Riot 2 it's 4 to 5 dB louder, and the 808 has overtones you can hear on small speakers. This moves away from the measured balance of "Love Blur" on purpose.

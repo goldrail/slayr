@@ -217,8 +217,12 @@ def play_part(part, preset, notes, key, step, rng, p):
     x = norm(x)
     if part["drive"] > 1:
         x = distort(x, part["drive"], "tanh")
+    if "squelch" in part["fx"]:
+        x = fx.squelch(x, step, rng)
     if "squash" in part["fx"]:
         x = fx.squash(x, .5)
+    if "gate" in part["fx"]:
+        x = fx.pattern_gate(x, step, 1, [1, .35, 1, .35])
     if "delay" in part["fx"]:
         x = delay(x, step * 3, .3, .18)
     if "crush" in part["fx"]:
@@ -377,7 +381,7 @@ def render(beat, p, seed):
         if not line:
             continue
         q = dict(p, bass_drive=p["bass_drive"] + 10, bass_top=p["bass_top"] * 1.8) if kind == "hard" else p
-        y = ins.bass808(line, n / SR, q)[:n]
+        y = (ins.dirty808 if p.get("dirty") else ins.bass808)(line, n / SR, q)[:n]
         on = np.abs(y) > .01
         bass[: len(y)] += y * (1.12 if kind == "hard" else 1) / (np.sqrt(np.mean(y[on] ** 2)) + 1e-9)
     duck, pump = np.ones(n), np.ones(n)
@@ -390,6 +394,8 @@ def render(beat, p, seed):
     music = level(reverb(music, rng, 1.1, p["space"]), .19 * p["synth_level"]) * pump[:, None]
     drums = norm(distort(drums, p["drum_drive"], "hard", .6)) * .5 * p["drum_level"]
     smooth = butter_filter(gain, "lowpass", 40, 1)[:, None]
+    if p.get("dirty"):                                                    # everything but the 808 goes through one amp together
+        music = music * (1 - p["dirty"]) + level(distort(music, 12, "tanh"), .19 * p["synth_level"]) * p["dirty"]
     mix = (music + stereo(bass * duck) + drums) * smooth
 
     t0 = 0

@@ -46,6 +46,21 @@ SONGS = {"concepts": {
 }}
 
 
+# Vandal's settings, widened a little. `tone` is Vandal's own balance, measured, with its heavy low mids.
+VANDAL = dict(tune=(-30, 45), bass_drive=(24, 34), bass_top=(2600, 4800), bass_tail=(.5, .9), bass_level=(1.1, 1.4), drum_drive=(9, 14), drum_pitch=(-2, 1), crush=(.2, .45),
+              ring=(.1, .3), pump=(.25, .5), space=(.06, .13), snare_ring=(400, 900), loudness=(-6.6, -5.8), live=(.35, .65), hat_pitch=(-2, 2))
+
+
+def _dirty(**ranges):
+    song = _song((-3.6, -5.6, -7.6, -10.8, -13.5, -17.5), **{**VANDAL, **ranges})
+    song["choices"]["dirty"] = [.45]
+    return song
+
+
+DIRTY = {"concepts": {"wreck": _dirty(bpm=(145, 151)), "solo": _dirty(bpm=(152, 158)), "sprint": _dirty(bpm=(162, 170)),
+                      "haunt": _dirty(bpm=(138, 143), bass_tail=(.9, 1.4)), "crash": _dirty(bpm=(148, 154))}}
+
+
 def recipe_for(artist, concept):
     recipe = RECIPES[artist]
     return recipe["concepts"][concept] if "concepts" in recipe else recipe
@@ -56,4 +71,4 @@ def concepts(artist):
     return list(recipe["concepts"]) if "concepts" in recipe else recipe["choices"]["concept"]
 
 
-RECIPES = {"slayr": SONGS, "slayr-dense": SLAYR, "slayr-melodic": MELODIC}
+RECIPES = {"slayr": DIRTY, "slayr-songs": SONGS, "slayr-dense": SLAYR, "slayr-melodic": MELODIC}

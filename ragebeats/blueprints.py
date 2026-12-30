@@ -264,10 +264,11 @@ BLUEPRINTS = {"pulse": pulse, "metal": metal, "bounce": bounce, "three": three, 
 
 
 def compose_blueprint(p, seed):
-    loops, parts, sections = BLUEPRINTS[p["concept"]](p, np.random.default_rng(seed))
+    from .dirty import DIRTY
+    loops, parts, sections = {**BLUEPRINTS, **DIRTY}[p["concept"]](p, np.random.default_rng(seed))
     parts = {k.replace(" ", "-"): v for k, v in parts.items()}
     for lp in loops.values():
         lp.custom = {k.replace(" ", "-"): v for k, v in lp.custom.items()}
-        lp.lead = next((lp.custom[k] for k in ("melody", "anthem", "lead", "pick", "seq", "plink", "bell") if k in lp.custom), [])
+        lp.lead = next((lp.custom[k] for k in ("hook", "melody", "anthem", "lead", "pick", "seq", "plink", "bell") if k in lp.custom), [])
     used = {x for s in sections for h in s["halves"] for x in h}
     return Beat(p["bpm"], p["tune"], loops, {k: v for k, v in parts.items() if k in used}, sections)

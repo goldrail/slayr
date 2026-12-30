@@ -185,7 +185,7 @@ def test_the_verse_has_room_for_a_voice_and_can_be_explained():
 def test_blueprints_are_playable_and_get_going_fast(kind):
     from ragebeats.recipes import recipe_for
     for seed in range(12):
-        p = {**learn.random_params(recipe_for("slayr", kind), np.random.default_rng(seed)), "concept": kind}
+        p = {**learn.random_params(recipe_for("slayr-songs", kind), np.random.default_rng(seed)), "concept": kind}
         b = compose(p, seed)
         start = 0
         for sec in b.sections:
@@ -210,7 +210,7 @@ def test_blueprints_share_nothing():
     from ragebeats.recipes import SONGS, recipe_for
     beats = []
     for kind in SONGS["concepts"]:
-        p = {**learn.random_params(recipe_for("slayr", kind), np.random.default_rng(1)), "concept": kind}
+        p = {**learn.random_params(recipe_for("slayr-songs", kind), np.random.default_rng(1)), "concept": kind}
         beats.append(compose(p, 1))
     layouts = [tuple((s["bars"], bool(s["bass"])) for s in b.sections) for b in beats]
     sounds = [frozenset(x["role"] for x in b.parts.values()) for b in beats]
@@ -219,3 +219,37 @@ def test_blueprints_share_nothing():
     for i, a in enumerate(sounds):
         for c in sounds[i + 1:]:
             assert len(a & c) <= len(a | c) * .45
+
+
+@pytest.mark.parametrize("kind", ["wreck", "solo", "sprint", "haunt", "crash"])
+def test_dirty_beats_have_a_hook_from_the_start_a_verse_and_a_climax(kind):
+    from ragebeats.recipes import recipe_for
+    for seed in range(12):
+        p = {**learn.random_params(recipe_for("slayr", kind), np.random.default_rng(seed)), "concept": kind}
+        b = compose(p, seed)
+        lp = b.loops["A"]
+        tune = {(s, m % 12) for s, _, m in lp.custom["hook"]}
+        first = {(s, m % 12) for name in b.sections[0]["halves"][0] for s, _, m in lp.custom[name]}
+        assert tune <= first                                                # the melody plays from the first second
+        for name in {x for sec in b.sections for h in sec["halves"] for x in h}:
+            assert lp.custom[name] and all(0 <= s < 64 and ln > 0 and 28 <= m <= 110 for s, ln, m in lp.custom[name]), name
+        assert all(d is None or d in lp.drums for sec in b.sections for d in sec["drums"])
+        for line in lp.bass.values():
+            spans = sorted((s, s + ln) for s, ln, *_ in line)
+            assert all(x[1] <= y[0] + .01 for x, y in zip(spans, spans[1:]))
+        verse = [sec for sec in b.sections if sec.get("rap")]
+        assert sum(sec["bars"] for sec in verse) >= 8 and not any("hook" in h for sec in verse for h in sec["halves"] if kind != "haunt")
+        most = max(len(sec["halves"][1]) for sec in b.sections)
+        assert len(b.sections[-2]["halves"][1]) >= most - 1 or len(b.sections[-3]["halves"][1]) == most
+        others = [v["level"] for k, v in b.parts.items() if k != "hook"]
+        assert b.parts["hook"]["level"] > max(others)
+
+
+def test_dirty_beats_have_their_own_layouts():
+    from ragebeats.dirty import DIRTY
+    from ragebeats.recipes import recipe_for
+    layouts = set()
+    for kind in DIRTY:
+        p = {**learn.random_params(recipe_for("slayr", kind), np.random.default_rng(1)), "concept": kind}
+        layouts.add(tuple((s["bars"], bool(s["bass"]), len(s["halves"][1])) for s in compose(p, 1).sections))
+    assert len(layouts) == len(DIRTY)

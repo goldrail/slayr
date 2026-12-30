@@ -10,7 +10,8 @@ from .recipes import RECIPES, concepts, recipe_for
 from .songs import compose
 
 NAMES = ("Halo Vandal Mercy Cinder Reaper Vertigo Sable Ratchet Nimbus Fang Mirage Turbo Cobalt Wraith Venom Prism Havoc Zephyr Onyx "
-         "Static Ember Glacier Phantom Magnet Saber Voltage Orchid Riot Lynx Dagger Eclipse Quartz Inferno Comet Shiver Rogue Tempest Hex Blitz Nova Marrow Talon Sleet").split()
+         "Static Ember Glacier Phantom Magnet Saber Voltage Orchid Riot Lynx Dagger Eclipse Quartz Inferno Comet Shiver Rogue Tempest Hex Blitz Nova Marrow Talon Sleet "
+         "Bruiser Gasoline Rust Chainsaw Molotov Wasp Payphone Bleach Concrete Fever Razor Hollow Trigger Smoke Diesel Brick Sirens Teeth Copper").split()
 
 
 def render_file(job, out):

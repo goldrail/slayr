@@ -110,7 +110,8 @@ def compose(p, seed):
         from .melodic import compose_melodic
         return compose_melodic(p, seed)
     from .blueprints import BLUEPRINTS, compose_blueprint
-    if p["concept"] in BLUEPRINTS:
+    from .dirty import DIRTY
+    if p["concept"] in {**BLUEPRINTS, **DIRTY}:
         return compose_blueprint(p, seed)
     rng = np.random.default_rng(seed)
     first, second = CONCEPTS[p["concept"]][:2]

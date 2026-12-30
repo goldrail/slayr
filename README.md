@@ -12,7 +12,9 @@ It isn't a prompt sent to somebody else's music generator. Every step, from the 
 
 ## How it makes a beat
 
-Slayr songs don't share one formula, so this doesn't use one. It has five blueprints, each worked out from a different real song. They have their own tempo, riff, sounds, 808, drums and layout.
+The current style (`dirty.py`) starts from the best scored beat so far: loud, distorted, with guitars and a growling 808. It makes five kinds of song: a wrecked rage beat, a guitar led one, a fast one, a slow heavy one, and one that starts on piano and gets smashed.
+
+The style before it is still there as `slayr-songs`. It has five blueprints, each worked out from a different real song. They have their own tempo, riff, sounds, 808, drums and layout.
 
 | Kind | Worked out from | What it does |
 |---|---|---|
@@ -61,6 +63,7 @@ Beats are saved as WAV files in `beats/`. Run the tests with `python -m pytest`.
 | Path | What it does |
 |---|---|
 | `ragebeats/recipes.py` | The range of settings for each artist |
+| `ragebeats/dirty.py` | The current style: five dirty kinds of song built from the best scored beat |
 | `ragebeats/blueprints.py` | The five kinds of song |
 | `ragebeats/loop.py` | Writes the chords, melodies, 808 lines and drum patterns |
 | `ragebeats/songs.py` | Five concepts that turn the loops into a song |
