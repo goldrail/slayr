@@ -15,7 +15,7 @@ What each round got wrong, and what changed because of it.
 | 9 | Eclipse 2, Talon, Mirage, Cinder, Comet | All too cringe and corny. Use the presets Slayr uses, and try recreating "Love Blur" | A second style, `slayr-melodic`, built and measured against "Love Blur" |
 | 10 | Riot, Rogue, Blitz | Riot is all right and the buildup is fine, but the drop is horrible. Better 808s. None are rappable | New 808 with a knock and overtones, four 808 rhythms with slides, louder drums, a 16 bar verse with the lead out of the way |
 | 11 | Riot 2, Dagger, Glacier | They all sound the same. Learn more about how Slayr's beats are made | They did share the same chords, instruments and layout. Replaced with five blueprints from five different songs |
-| 12 | Ratchet, Halo, Magnet, Turbo, Sleet | Waiting for scores | |
+| 12 | Ratchet, Halo, Magnet, Turbo, Sleet | All bad | Deciding whether to change the approach: real presets, or training a model |
 
 ## Producers
 
