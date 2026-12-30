@@ -91,31 +91,6 @@ def bass808(notes, total, p):
     return np.tanh(1.1 * (sub + 0.8 * body + 0.7 * knock))
 
 
-def dirty808(notes, total, p):
-    """Vandal's 808: the same line folded and clipped until it growls."""
-    n = int(total * SR)
-    f, amp = np.full(n, 50.0), np.zeros(n)
-    for s, d, m, slide in notes:
-        a, b = int(s * SR), min(n, int((s + d) * SR))
-        if b <= a:
-            continue
-        t = np.arange(b - a) / SR
-        semis = np.full(b - a, float(m))
-        if slide is not None:
-            semis += (slide - m) * np.clip((t - d * 0.55) / 0.07, 0, 1)
-        semis += 22 * np.exp(-t * 55)                       # pitch knock at the front
-        f[a:b] = midi_hz(semis)
-        fade = np.clip((d - t) / 0.012, 0, 1)
-        amp[a:b] = np.minimum(1, t / 0.002) * np.exp(-t / p["bass_tail"]) * fade
-    tone = sine(f) * amp
-    sub = butter_filter(distort(tone, 8), "lowpass", 100)        # solid, mono, always there
-    grit = distort(tone + 0.25 * lowpass(saw(f), 1400) * amp, p["bass_drive"], "tanh")
-    grit = distort(grit + 0.3 * distort(tone, 14, "fold") * amp, p["bass_drive"] * 0.5, "hard")
-    grit = lowpass(highpass(grit, 90), p["bass_top"], 0.1)
-    growl = butter_filter(grit, "bandpass", [180, 900], 1)       # what laptop speakers can play
-    return distort(sub * 1.1 + grit * 0.75 + growl * 0.6, 7, "hard")
-
-
 def impact(rng, p):
     """Sub boom plus noise burst for the first beat of a drop."""
     t = _t(1.6)

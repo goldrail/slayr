@@ -357,6 +357,8 @@ def render(beat, p, seed):
                 add(extras, stereo(y), at(t0 + size - 32), .1)
         if sec.get("ends"):
             here *= np.linspace(1, 0, len(here))[:, None] ** .7
+        if p.get("room") and sec["bass"]:                                  # the synths step back so the 808 has the floor
+            here = here * p["room"]
         add(music, here, at(t0))
         if sec["bass"]:
             kind = "hard" if sec["bass"] == "hard" else "clean"
@@ -381,7 +383,7 @@ def render(beat, p, seed):
         if not line:
             continue
         q = dict(p, bass_drive=p["bass_drive"] + 10, bass_top=p["bass_top"] * 1.8) if kind == "hard" else p
-        y = (ins.dirty808 if p.get("dirty") else ins.bass808)(line, n / SR, q)[:n]
+        y = ins.bass808(line, n / SR, q)[:n]
         on = np.abs(y) > .01
         bass[: len(y)] += y * (1.12 if kind == "hard" else 1) / (np.sqrt(np.mean(y[on] ** 2)) + 1e-9)
     duck, pump = np.ones(n), np.ones(n)

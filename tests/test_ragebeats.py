@@ -253,3 +253,14 @@ def test_dirty_beats_have_their_own_layouts():
         p = {**learn.random_params(recipe_for("slayr", kind), np.random.default_rng(1)), "concept": kind}
         layouts.add(tuple((s["bars"], bool(s["bass"]), len(s["halves"][1])) for s in compose(p, 1).sections))
     assert len(layouts) == len(DIRTY)
+
+
+@pytest.mark.parametrize("kind", ["wreck", "solo", "sprint", "haunt", "crash"])
+def test_drops_leave_room_for_the_808(kind):
+    from ragebeats.recipes import recipe_for
+    p = {**learn.random_params(recipe_for("slayr", kind), np.random.default_rng(2)), "concept": kind}
+    assert p["room"] <= .6 and p["bass_tail"] > 2                            # synths step back, the 808 holds
+    for sec in compose(p, 2).sections:
+        if sec["bass"] and sec.get("hit") and not sec.get("rap"):
+            assert not {"power", "slab", "chug", "pulse"} & {x for h in sec["halves"] for x in h}, sec["name"]
+        assert sec.get("hush", 0) <= 4

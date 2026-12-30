@@ -16,7 +16,8 @@ What each round got wrong, and what changed because of it.
 | 10 | Riot, Rogue, Blitz | Riot is all right and the buildup is fine, but the drop is horrible. Better 808s. None are rappable | New 808 with a knock and overtones, four 808 rhythms with slides, louder drums, a 16 bar verse with the lead out of the way |
 | 11 | Riot 2, Dagger, Glacier | They all sound the same. Learn more about how Slayr's beats are made | They did share the same chords, instruments and layout. Replaced with five blueprints from five different songs |
 | 12 | Ratchet, Halo, Magnet, Turbo, Sleet | All bad. Training a model was considered, then dropped: keep trying with code | Went back to the loud, dirty sound of Vandal and gave it a hook, a buildup and five layouts |
-| 13 | Vertigo, Ember, Bruiser, Sirens, Bleach | Waiting for scores | |
+| 13 | Vertigo, Ember, Bruiser, Sirens, Bleach | The drops suck again | Measured three real drops second by second and rebuilt ours to match |
+| 14 | The same five with new drops (Vertigo 2, Ember 2, Bruiser 2, Sirens 2, Bleach 2) | Waiting for scores | |
 
 ## Producers
 
@@ -71,6 +72,23 @@ From instrumentals playing on YouTube. Tempos are close, not exact. Two were als
 Our earlier beats did the opposite: intros up to 38 seconds, a new chord every bar, an 808 that moved with it, and the same order every time.
 
 How different our beats sound from each other, by the code's own measure (`listen.py`, higher is more different): round 11 averaged 0.78, round 12 averages 2.19.
+
+## What a real drop does
+
+Energy per band in dB, from the last seconds before the beat lands to the first seconds after. Measured off YouTube, so compare the changes and the gaps, not the raw numbers.
+
+| | 20 to 90 Hz | 90 to 250 | 250 to 800 | 800 to 2500 | 2500 to 7000 | 7000 and up |
+|---|---|---|---|---|---|---|
+| Never Go Down, before | -27 | -33 | -29 | -36 | -39 | -43 |
+| Never Go Down, drop | -18 | -31 | -34 | -35 | -35 | -32 |
+| Holding, before | -41 | -41 | -30 | -34 | -36 | -41 |
+| Holding, drop | -18 | -30 | -35 | -39 | -41 | -44 |
+| Love Blur, before | -36 | -34 | -32 | -40 | -49 | -53 |
+| Love Blur, drop | -19 | -27 | -35 | -36 | -40 | -38 |
+| Our round 13 (Vertigo), drop | -19 | -21 | -22 | -25 | -28 | -33 |
+| Our round 14 (Vertigo 2), drop | -16 | -24 | -30 | -32 | -33 | -33 |
+
+In all three real songs the middle gets 3 to 5 dB QUIETER when the beat lands. The 808 sits about 16 dB above it and barely fades. In two of them the hats arrive 12 dB or more brighter. In round 13 we did the opposite: guitars and chords piled in, and the 808 sat only 3 dB above them.
 
 ## What the best scored beat had that later ones lost
 

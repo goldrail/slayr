@@ -10,7 +10,7 @@ Everything below is code in `ragebeats/`. No other AI makes the music. To see ev
 
 ## 0. It picks a kind of song: [`blueprints.py`](../ragebeats/blueprints.py)
 
-The current style lives in [`dirty.py`](../ragebeats/dirty.py). It writes a one bar hook 800 times and keeps the most hummable by its own rules (it hammers a note, makes one jump, stays in a small range), says it three times with a new ending, then lets it fall home. The hook plays from the first second and is always the loudest synth. Everything except the 808 then goes through one shared distortion, so it sounds like one record instead of separate parts. It has its own five kinds of song.
+The current style lives in [`dirty.py`](../ragebeats/dirty.py). It writes a one bar hook 800 times and keeps the most hummable by its own rules (it hammers a note, makes one jump, stays in a small range), says it three times with a new ending, then lets it fall home. The hook plays from the first second and is always the loudest synth. Everything except the 808 then goes through one shared distortion, so it sounds like one record instead of separate parts. When a drop lands the synths step back instead of piling up, and a long 808 and bright hats take the space. It has its own five kinds of song.
 
 The older style, `slayr-songs`, also has five kinds, each worked out from a different Slayr song, and a batch uses a different one for every beat. The kind decides the riff, the sounds, the drums, the 808 rhythm and the order of the song. The steps below are the parts they all go through. Steps 2 to 4 describe the older `slayr-melodic` style where they name `melodic.py`; the five kinds do the same jobs inside `blueprints.py`.
 

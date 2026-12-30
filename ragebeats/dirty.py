@@ -4,6 +4,10 @@ Measured next to every later beat, Vandal was about 2 dB louder, had three to se
 800 Hz, a far more distorted 808 and squelched textures. Later versions were cleaned up to match released songs, and
 that is when the notes turned to "plain" and "corny". So the dirt is back, and what Vandal lacked is added: a hook that
 is there from the first second, a buildup, and a layout that belongs to one beat only.
+
+The drops follow three real ones, measured second by second. When the beat lands, the synths step BACK about 5 dB and
+nothing new joins them. What arrives is a long 808 and bright hats, after a very short silence. Stacking guitars and
+chords on the drop, which is what this did first, buries the 808 and makes the drop feel small.
 """
 import numpy as np
 from .blueprints import BARS, MINOR, PHRYGIAN, bass, every_bar, hats, kicks, twice
@@ -92,12 +96,12 @@ def wreck(p, rng):
     drums(lp, rng)
     return {"A": lp}, rack(), [
         section("intro", 4, "hook smoke", "hook smoke pulse", gain=.85, tension=True, hush=2),
-        section("drop", 8, "hook pulse power", "hook pulse power scatter", bass="one", drums=("one", "turn"), hit=True),
+        section("drop", 8, "hook", "hook scatter", bass="one", drums=("one", "turn"), hit=True),
         section("verse", 8, "pulse scatter smoke", bass="two", drums=("two",), gain=.94, rap=True, hush=2),
         section("live", 4, "power chug bends", drums=("live",), hit=True, push=1.4),
         section("verse 2", 8, "pulse slab", "pulse slab scatter", bass="one", drums=("one",), gain=.95, rap=True),
-        section("build", 8, "hook smoke", "hook smoke chug harm", gain=.85, build=True, hush=6),
-        section("climax", 8, "hook pulse power slab", "hook hook-up pulse power slab scatter", bass="two", drums=("two", "turn"), hit=True),
+        section("build", 8, "hook smoke", "hook smoke chug harm", gain=.85, build=True, hush=3),
+        section("climax", 8, "hook hook-up", "hook hook-up scatter", bass="two", drums=("two", "turn"), hit=True),
         section("live 2", 4, "hook power chug harm", drums=("live",), hit=True, push=1.4),
         section("outro", 4, "hook-low smoke", gain=.8, ends=True)]
 
@@ -109,27 +113,28 @@ def solo(p, rng):
     drums(lp, rng)
     return {"A": lp}, rack(hook=part("GUITARLEAD", 1.6, ["wide", "delay"], cut=250)), [
         section("intro", 8, "clean", "clean hook chug", drums=(None, "ticks"), gain=.85, tension=True, hush=4),
-        section("drop", 8, "hook power slab", "hook power slab harm", bass="one", drums=("one",), hit=True),
+        section("drop", 8, "hook", "hook harm", bass="one", drums=("one",), hit=True),
         section("verse", 8, "chug smoke", "chug smoke clean", bass="two", drums=("two",), gain=.93, rap=True),
-        section("hook", 8, "hook power slab pulse", bass="one", drums=("one", "turn"), hit=True, hush=4),
+        section("hook", 8, "hook", "hook clean", bass="one", drums=("one", "turn"), hit=True, hush=4),
         section("alone", 4, "clean hook-low", gain=.8, tension=True, hush=4),
         section("climax", 8, "hook power harm chug", drums=("live",), hit=True, push=1.4),
-        section("last hook", 8, "hook power slab harm hook-up", bass="two", drums=("two",), hit=True),
+        section("last hook", 8, "hook harm", "hook harm hook-up", bass="two", drums=("two",), hit=True),
         section("outro", 4, "clean", gain=.75, ends=True)]
 
 
 def sprint(p, rng):
-    """Fast, claps twice a bar, driven by a dirty synth bass. The beat is on from the first second."""
+    """Fast, claps twice a bar, driven by a dirty synth bass. It wastes no time: the 808 lands within six seconds."""
     lp = base(p, rng)
     lp.bass = {"one": bass(lp, [(0, 3.5), (4, 1.6), (6, 5.5), (12, 3.5), (16, 3.5), (20, 1.6), (22, 5.5)]), "two": bass(lp, [(0, 13), (16, 5.5), (22, 7)], 12)}
     drums(lp, rng, back=(4, 12))
     return {"A": lp}, rack(pulse=part("THUMB", .95, cut=60, drive=8), hook=part("SAWS", 1.5, ["squash", "delay", "wide"], cut=280, drive=8)), [
-        section("hook", 8, "hook pulse", "hook pulse scatter", bass="one", drums=("ticks", "one"), gain=.95, hit=True),
+        section("intro", 4, "hook pulse", drums=("ticks",), gain=.9, tension=True, hush=2),
+        section("drop", 8, "hook", "hook scatter", bass="one", drums=("one",), hit=True),
         section("verse", 8, "pulse smoke", "pulse smoke scatter", bass="one", drums=("one",), gain=.93, rap=True, hush=2),
-        section("hook 2", 8, "hook pulse slab", "hook pulse slab hook-up", bass="two", drums=("two", "turn"), hit=True),
+        section("hook 2", 8, "hook", "hook hook-up", bass="two", drums=("two", "turn"), hit=True),
         section("half", 8, "slab hook-low", bass="two", drums=("two",), gain=.95, rap=True),
         section("build", 4, "hook pulse", gain=.85, build=True, hush=4),
-        section("climax", 8, "hook pulse slab hook-up", "hook pulse slab hook-up power scatter", bass="one", drums=("one", "turn"), hit=True),
+        section("climax", 8, "hook hook-up", "hook hook-up scatter", bass="one", drums=("one", "turn"), hit=True),
         section("outro", 4, "pulse smoke", gain=.8, ends=True)]
 
 
@@ -142,9 +147,9 @@ def haunt(p, rng):
         section("intro", 4, "hook", "hook smoke", gain=.85, hush=4),
         section("verse", 8, "hook smoke", bass="one", drums=("one",), gain=.96, rap=True, hit=True),
         section("verse 2", 8, "hook-low smoke scatter", bass="two", drums=("two",), gain=.96, rap=True, hush=4),
-        section("wall", 8, "hook slab power", "hook slab power bends", bass="one", drums=("one", "turn"), hit=True),
-        section("empty", 8, "smoke hook-low", "smoke hook-low hook", drums=(None, "ticks"), gain=.8, tension=True, hush=6),
-        section("wall 2", 8, "hook slab power harm", "hook slab power harm scatter", bass="two", drums=("two",), hit=True),
+        section("wall", 8, "hook", "hook bends", bass="one", drums=("one", "turn"), hit=True),
+        section("empty", 8, "smoke hook-low", "smoke hook-low hook", drums=(None, "ticks"), gain=.8, tension=True, hush=3),
+        section("wall 2", 8, "hook harm", "hook harm scatter", bass="two", drums=("two",), hit=True),
         section("outro", 4, "hook smoke", gain=.8, ends=True)]
 
 
@@ -155,11 +160,11 @@ def crash(p, rng):
     drums(lp, rng)
     return {"A": lp}, rack(), [
         section("intro", 8, "keys", "keys smoke clean", gain=.85, tension=True, hush=4),
-        section("drop", 8, "hook hook-low slab", "hook hook-low slab scatter", bass="one", drums=("one", "turn"), hit=True),
+        section("drop", 8, "hook hook-low", "hook hook-low scatter", bass="one", drums=("one", "turn"), hit=True),
         section("verse", 8, "slab pulse", "slab pulse keys", bass="two", drums=("two",), gain=.93, rap=True, hush=2),
         section("breath", 4, "keys", drums=("ticks",), gain=.8),
-        section("build", 4, "keys hook chug", gain=.88, build=True, hush=6),
-        section("climax", 8, "hook hook-low slab power", "hook hook-low hook-up slab power scatter", bass="one", drums=("one",), hit=True),
+        section("build", 4, "keys hook chug", gain=.88, build=True, hush=3),
+        section("climax", 8, "hook hook-low hook-up", "hook hook-low hook-up scatter", bass="one", drums=("one",), hit=True),
         section("crash", 8, "hook power chug harm", drums=("live",), hit=True, push=1.4),
         section("outro", 4, "keys", gain=.75, ends=True)]
 
